@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   bookingStateLabel,
+  formatMinor,
   listStateLabel,
+  registrationCopy,
+  ticketStateLabel,
   visibleBookingQr,
   visibleListQr,
   type ExternalBooking,
@@ -31,5 +34,20 @@ describe("historial de Fourvenues (web)", () => {
     expect(visibleBookingQr(booking())).toBeNull();
     expect(visibleBookingQr(booking({ outcome: "ACCEPTED" }))).toBe("QR");
     expect(visibleBookingQr(booking({ outcome: "REJECTED" }))).toBeNull();
+  });
+});
+
+describe("entradas Fourvenues en «Mis entradas» (web)", () => {
+  test("estados con su texto en ambos idiomas", () => {
+    expect(ticketStateLabel("ACTIVE", "es")).toBe("Entrada activa");
+    expect(ticketStateLabel("USED", "en")).toBe("Used");
+    expect(ticketStateLabel("PAYMENT_EXPIRED", "es")).toBe("Pago no completado");
+    for (const s of ["PENDING_PAYMENT", "PAYMENT_EXPIRED", "ACTIVE", "USED", "REFUNDED", "VOIDED", "UNKNOWN"] as const) {
+      expect(registrationCopy("es").ticketHelp[s]).toBeTruthy();
+      expect(registrationCopy("en").ticketHelp[s]).toBeTruthy();
+    }
+  });
+  test("importe de la prueba en Alpha", () => {
+    expect(formatMinor(1100, "EUR", "es-ES")).toMatch(/11,00\s?€/);
   });
 });
