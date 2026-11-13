@@ -20,6 +20,11 @@ const PUBLIC_PATHS = [
   "/legal",
   "/cookies",
   "/community-guidelines",
+  // Vuelta de la pasarela de Fourvenues (FV-F5): Fourvenues redirige aquí aunque la web esté en
+  // lista de espera; la página no muestra datos y su API solo da un estado mínimo con token.
+  "/checkout/fourvenues/return",
+  "/checkout/fourvenues/error",
+  "/api/external/fourvenues/return-status",
 ];
 
 /** Control de acceso (lista de espera). */
