@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
-import { appReturnUrl, keepPolling, returnCopy, type ReturnStatus } from "@/lib/fourvenues-return";
+import { appReturnUrl, isBookingReturn, keepPolling, returnCopy, type ReturnStatus } from "@/lib/fourvenues-return";
 
 const POLL_MS = 5000;
 const MAX_POLLS = 24; // ~2 min; después basta con «Mis entradas»
@@ -23,7 +23,7 @@ export function FourvenuesReturn({
   fromError: boolean;
 }) {
   const { locale } = useI18n();
-  const copy = returnCopy(locale);
+  const copy = returnCopy(locale, orderId);
   const [status, setStatus] = useState<ReturnStatus | null>(null);
   const [missing, setMissing] = useState(!orderId || !token);
   const polls = useRef(0);
@@ -81,9 +81,12 @@ export function FourvenuesReturn({
         >
           {copy.openApp}
         </a>
-        <Link href="/tickets" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/15">
-          {copy.tickets}
-        </Link>
+        {/* La web no lista reservas de Fourvenues: solo se ven en la app. */}
+        {isBookingReturn(orderId) ? null : (
+          <Link href="/tickets" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/15">
+            {copy.tickets}
+          </Link>
+        )}
       </div>
     </section>
   );

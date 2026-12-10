@@ -17,4 +17,11 @@ describe("vuelta de la pasarela de Fourvenues (web)", () => {
     expect(returnCopy("es").body.PROCESSING).toMatch(/no confirma el pago/);
     expect(returnCopy("en").body.PROCESSING).toMatch(/doesn't confirm the payment/);
   });
+
+  test("una reserva con depósito no usa textos de entradas ni afirma que no hubo cobro", () => {
+    const copy = returnCopy("es", "b_abc");
+    expect(copy.title.CONFIRMED).toBe("¡Reserva confirmada!");
+    expect(Object.values(copy.body).join(" ")).not.toMatch(/entrada|No se te ha cobrado/i);
+    expect(returnCopy("es", "abc").body.CONFIRMED).toMatch(/entradas/);
+  });
 });

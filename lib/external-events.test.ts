@@ -106,7 +106,7 @@ describe("eventos Fourvenues en la web", () => {
     expect(es).toContain("Hombres y mujeres");
     expect(es).toContain("Desde 18 años");
     expect(es).toContain("23:00");
-    expect(es).toContain("Importe indicado: 10 € (condiciones por confirmar)");
+    expect(es).toContain("10 € a pagar en el local");
     expect(describeListCondition({ ...c, men: false, amount: 0 }, { currency: null, timezone: null, locale: "en" })).toContain("Women only");
   });
 });

@@ -56,4 +56,47 @@ const COPY = {
   },
 } as const;
 
-export const returnCopy = (locale: Locale) => COPY[locale] ?? COPY.es;
+/** Reserva con depósito (`o=b_<id>`): no es una compra de entradas ni promete cobros o entradas. */
+const BOOKING_COPY = {
+  es: {
+    title: {
+      CONFIRMED: "¡Reserva confirmada!",
+      PROCESSING: "Pago en proceso",
+      ACTION_REQUIRED: "Falta un paso",
+      EXPIRED: "Reserva no completada",
+      FAILED: "Reserva no completada",
+    },
+    body: {
+      CONFIRMED: "Fourvenues ha confirmado tu reserva. La tienes en la app con su QR oficial.",
+      PROCESSING: "Estamos esperando la confirmación de Fourvenues. Volver aquí no confirma el pago: lo comprobamos con Fourvenues.",
+      ACTION_REQUIRED: "Abre la reserva en la app para continuar.",
+      EXPIRED: "Fourvenues ha cerrado la reserva sin confirmarla. Revisa su estado en la app.",
+      FAILED: "Fourvenues no ha confirmado la reserva. Si ves un cargo, contacta con el local.",
+    },
+    unknown: "No encontramos esta reserva. Ábrela desde la app.",
+  },
+  en: {
+    title: {
+      CONFIRMED: "Booking confirmed!",
+      PROCESSING: "Payment in progress",
+      ACTION_REQUIRED: "One more step",
+      EXPIRED: "Booking not completed",
+      FAILED: "Booking not completed",
+    },
+    body: {
+      CONFIRMED: "Fourvenues confirmed your booking. It's in the app with its official QR.",
+      PROCESSING: "We're waiting for Fourvenues to confirm. Coming back here doesn't confirm the payment: we check it with Fourvenues.",
+      ACTION_REQUIRED: "Open the booking in the app to continue.",
+      EXPIRED: "Fourvenues closed the booking without confirming it. Check its status in the app.",
+      FAILED: "Fourvenues didn't confirm the booking. If you see a charge, contact the venue.",
+    },
+    unknown: "We couldn't find this booking. Open it from the app.",
+  },
+} as const;
+
+export const isBookingReturn = (orderId: string | null) => !!orderId?.startsWith("b_");
+
+export const returnCopy = (locale: Locale, orderId: string | null = null) => {
+  const base = COPY[locale] ?? COPY.es;
+  return isBookingReturn(orderId) ? { ...base, ...(BOOKING_COPY[locale] ?? BOOKING_COPY.es) } : base;
+};
