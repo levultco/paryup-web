@@ -6,7 +6,7 @@ const BUBBLE =
   "absolute z-20 flex items-center justify-center rounded-full border border-white/15 shadow-2xl backdrop-blur-xl";
 
 /** El mismo fuego de aceptar que usa la app (`connections/flameGlyph.tsx`). */
-function FlameGlyph({ className }: { className: string }) {
+export function FlameGlyph({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className}>
       <defs>

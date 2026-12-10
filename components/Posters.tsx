@@ -1,29 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CalendarIcon } from "@/components/icons/solar";
-import ChromaGrid from "@/components/ChromaGrid";
 import BorderBeam from "@/components/common/borderBeam";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Datos de ejemplo para representar la página /events: ni salas ni fechas reales.
-const EVENTS = [
-  { src: "/events/neon-techno.jpg", name: "Neon Techno Rave", handle: "@sala.techno", dow: ["Vie", "Fri"], day: 6, color: "#3B82F6" },
-  { src: "/events/latin-night.jpg", name: "Latin Night", handle: "@club.latino", dow: ["Sáb", "Sat"], day: 7, color: "#EC4899" },
-  { src: "/events/unvrs-opening.jpg", name: "Opening Night", handle: "@sala.lujo", dow: ["Mié", "Wed"], day: 11, color: "#A78BFA" },
-  { src: "/events/hiphop-allstars.jpg", name: "Hip Hop All Stars", handle: "@hiphop.club", dow: ["Jue", "Thu"], day: 12, color: "#F59E0B" },
-  { src: "/events/afrohouse.jpg", name: "Afro House Special", handle: "@casa.afro", dow: ["Vie", "Fri"], day: 13, color: "#F97316" },
-  { src: "/events/underground.jpg", name: "Underground Session", handle: "@warehouse", dow: ["Sáb", "Sat"], day: 14, color: "#10B981" },
+// Géneros, no eventos: todavía no hay eventos reales que enseñar.
+const ROWS = [
+  [
+    ["Techno", "#3B82F6"],
+    ["Reggaeton", "#EC4899"],
+    ["House", "#F97316"],
+    ["Indie", "#A78BFA"],
+  ],
+  [
+    ["Hip Hop", "#F59E0B"],
+    ["Afro House", "#FB7185"],
+    ["Pop", "#22D3EE"],
+    ["Trance", "#818CF8"],
+  ],
+  [
+    ["Underground", "#10B981"],
+    ["Latin", "#F43F5E"],
+    ["R&B", "#C084FC"],
+    ["Disco", "#FACC15"],
+  ],
 ];
 
-/** Una muestra de la página /events: cards de evento con fecha, sala y nombre. */
+/** La variedad de la noche: filas de géneros en grande que se deslizan en sentidos opuestos. */
 export default function Posters() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -31,16 +42,12 @@ export default function Posters() {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const head = gsap.utils.toArray<HTMLElement>("[data-poster-head] > *");
-        const cards = gsap.utils.toArray<HTMLElement>("[data-event-card]");
+        const rows = gsap.utils.toArray<HTMLElement>("[data-genre-row]");
         // La línea de tiempo espera quieta; la lanza el scroll o, si el disparador no llega a
         // activarse, un respaldo cuando la sección ya lleva un momento en pantalla.
         const tl = gsap.timeline({ paused: true });
         tl.from(head, { y: 40, opacity: 0, duration: 1, ease: "expo.out", stagger: 0.1 });
-        tl.from(
-          cards,
-          { y: 90, opacity: 0, duration: 1.3, ease: "expo.out", stagger: 0.09 },
-          0.3,
-        );
+        tl.from(rows, { y: 60, opacity: 0, duration: 1.2, ease: "expo.out", stagger: 0.1 }, 0.3);
         const play = () => tl.play();
         ScrollTrigger.create({
           trigger: root.current,
@@ -73,50 +80,72 @@ export default function Posters() {
     return () => ctx.revert();
   }, []);
 
-  const i = locale === "en" ? 1 : 0;
-
   return (
     <section
       ref={root}
-      className="mx-auto w-full max-w-[calc(1220px+2*clamp(1.25rem,3vw,3.5rem))] px-[clamp(1.25rem,3vw,3.5rem)] pb-[clamp(5rem,10vw,10rem)] pt-[clamp(3rem,7vw,7rem)]"
+      className="w-full overflow-hidden py-[clamp(4rem,8vw,7rem)]"
     >
       <div
         data-poster-head
-        className="mx-auto mb-[clamp(2.5rem,4.5vw,4.5rem)] flex max-w-5xl flex-col items-center text-center"
+        className="mx-auto flex max-w-5xl flex-col items-center px-5 text-center"
       >
-        <h2 className="font-display text-[clamp(2.75rem,6.5vw,6.5rem)] font-bold leading-[0.9]">
+        <h2 className="font-display text-[clamp(2.75rem,6vw,5.5rem)] font-bold leading-[0.9]">
           <span className="block">{t("posters.title1")}</span>
           <span className="block">{t("posters.title2")}</span>
         </h2>
-        <p className="mt-6 max-w-[52ch] text-lg text-muted md:text-xl lg:text-2xl">
+        <p className="mt-5 max-w-[52ch] text-lg text-muted md:text-xl">
           {t("posters.sub")}
         </p>
-        <div className="mt-8">
-          <BorderBeam size="md" colorVariant="pary" duration={2.4} strength={0.7}>
-            <Link
-              href="/events"
-              className="inline-flex h-12 items-center gap-2 rounded-full border border-white bg-white/80 px-6 text-sm font-semibold text-black ring-1 ring-white/10 transition-colors hover:bg-white"
-            >
-              <CalendarIcon aria-hidden className="h-4 w-4" />
-              {t("posters.discover")}
-            </Link>
-          </BorderBeam>
-        </div>
       </div>
 
-      <ChromaGrid
-        className="w-full"
-        items={EVENTS.map((e, n) => ({
-          image: e.src,
-          title: e.name,
-          handle: e.handle,
-          date: `${e.dow[i]} ${e.day}`,
-          borderColor: e.color,
-          gradient: `linear-gradient(145deg, ${e.color}, #000)`,
-          url: "/events",
-          hideOnMobile: n >= 3,
-        }))}
-      />
+      <div className="my-[clamp(2rem,5vh,4rem)] flex flex-col gap-1 [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)]">
+        {ROWS.map((row, n) => (
+          <div key={n} data-genre-row className="group flex overflow-hidden">
+            {/* La fila va dos veces seguidas para que el bucle no tenga corte */}
+            <div
+              className="flex w-max shrink-0 animate-[genre-scroll_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
+              style={{
+                animationDuration: `${38 + n * 8}s`,
+                animationDirection: n % 2 ? "reverse" : "normal",
+              }}
+            >
+              {[0, 1].map((copy) => (
+                <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0">
+                  {/* Repetida para llenar también las pantallas muy anchas */}
+                  {[...row, ...row].map(([name, color], i) => (
+                    <li
+                      key={i}
+                      aria-hidden={i >= row.length}
+                      className="font-display flex items-center whitespace-nowrap text-[clamp(2.75rem,min(7vw,10vh),6.5rem)] font-bold uppercase leading-[1.08]"
+                      style={{ "--genre": color } as CSSProperties}
+                    >
+                      <span className="text-white/20 transition-colors duration-300 hover:text-[var(--genre)]">
+                        {name}
+                      </span>
+                      <span
+                        aria-hidden
+                        className="mx-[0.4em] size-[0.14em] rounded-full bg-[var(--genre)]"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex justify-center">
+        <BorderBeam size="md" colorVariant="pary" duration={2.4} strength={0.7}>
+          <Link
+            href="/events"
+            className="inline-flex h-12 items-center gap-2 rounded-full border border-white bg-white/80 px-6 text-sm font-semibold text-black ring-1 ring-white/10 transition-colors hover:bg-white"
+          >
+            <CalendarIcon aria-hidden className="h-4 w-4" />
+            {t("posters.discover")}
+          </Link>
+        </BorderBeam>
+      </div>
     </section>
   );
 }

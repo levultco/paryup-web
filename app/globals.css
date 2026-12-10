@@ -423,3 +423,43 @@ button:disabled,
     display: none;
   }
 }
+
+/* Filas de géneros de la portada: la fila está duplicada, así que media vuelta cierra el bucle */
+@keyframes genre-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Sitios del mapa de la portada */
+@keyframes pin-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+    translate: -50% 24px;
+  }
+}
+@keyframes pin-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes pin-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes pin-rise {
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-70px) scale(1.3);
+  }
+}
