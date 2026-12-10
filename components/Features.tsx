@@ -182,6 +182,28 @@ export default function Features({
                 },
               },
             );
+          // En Matches, rechazar encoge y aceptar crece según bajas: se está dando el sí.
+          for (const [name, from] of [
+            ["reject", 1.5],
+            ["accept", 0.55],
+          ] as const) {
+            const float = card.querySelector(`[data-float="${name}"]`);
+            if (float)
+              gsap.fromTo(
+                float,
+                { scale: from },
+                {
+                  scale: 1,
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: card,
+                    start: "top 75%",
+                    end: "top 10%",
+                    scrub: true,
+                  },
+                },
+              );
+          }
         });
       });
     }, root);

@@ -313,6 +313,7 @@ export const es = {
   "feature.recap.body":
     "Un resumen del evento, o de varios, con fotos, gente y momentos para volver a verlos.",
   "feature.recap.slot": "Captura del recap",
+  "feature.recap.streak": "semanas seguidas",
   "how.eyebrow": "Cómo funciona",
   "how.title1": "Una noche,",
   "how.title2": "cuatro pasos.",

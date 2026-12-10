@@ -51,25 +51,15 @@ export const FEATURES: Feature[] = [
   {
     id: "matches",
     slot: "matches",
-    variant: "fan",
-    // El del medio es el primero que se ve: 4 al centro, 6 a la izquierda, 5 a la derecha.
-    screens: [
-      "/app/screens/6.png",
-      "/app/screens/4.png",
-      "/app/screens/5.png",
-    ],
+    variant: "swipe",
+    screens: ["/app/screens/5.png"],
     span: "md:col-span-6",
   },
   {
     id: "recap",
     slot: "recap",
-    variant: "steps",
-    // 8 al centro, 9 a la izquierda, 10 a la derecha.
-    screens: [
-      "/app/screens/9.png",
-      "/app/screens/8.png",
-      "/app/screens/10.png",
-    ],
+    variant: "recap",
+    screens: ["/app/screens/9.png"],
     span: "md:col-span-6",
   },
 ];

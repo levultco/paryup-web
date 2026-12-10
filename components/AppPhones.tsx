@@ -1,7 +1,8 @@
 import Image from "next/image";
 import PhoneFrame from "@/components/PhoneFrame";
+import PhoneFloats from "@/components/PhoneFloats";
 
-type Layout = { wrap: string; phones: string[] };
+type Layout = { wrap: string; phones: string[]; floats?: "swipe" | "recap" };
 
 // Cada card coloca sus móviles de una forma distinta. Las clases van literales para que
 // Tailwind las detecte; `--pr` es el redondeo del marco según el tamaño del móvil.
@@ -67,14 +68,19 @@ const LAYOUTS = {
       "w-[330px] rotate-[12deg] translate-y-14 -ml-44 [--pr:58px]",
     ],
   },
-  // El central al frente y los dos laterales simétricos (mismo ancho y misma altura) detrás.
-  steps: {
-    wrap: "items-start justify-center gap-0",
+  // Un móvil inclinado como una carta a medio deslizar, con ✕ y 🔥 flotando.
+  swipe: {
+    wrap: "items-start justify-center",
+    phones: ["w-[min(380px,72%)] rotate-[6deg] translate-y-8 [--pr:66px]"],
+    floats: "swipe",
+  },
+  // Un móvil girado en 3D con los datos del recap flotando.
+  recap: {
+    wrap: "items-start justify-center",
     phones: [
-      "w-[330px] -rotate-[6deg] translate-y-16 -mr-44 [--pr:58px]",
-      "w-[330px] z-10 translate-y-6 [--pr:58px]",
-      "w-[330px] rotate-[6deg] translate-y-16 -ml-44 [--pr:58px]",
+      "w-[min(380px,72%)] [transform:perspective(1400px)_rotateY(12deg)_translateY(12px)] [--pr:58px]",
     ],
+    floats: "recap",
   },
 } satisfies Record<string, Layout>;
 
@@ -94,7 +100,7 @@ export default function AppPhones({
   // Los móviles sueltos se estiran hasta el fondo de la card; los de varios van pegados abajo.
   const fill = layout.wrap.includes("items-start");
   return (
-    <div data-phones className={`flex h-full w-full gap-4 md:gap-6 ${layout.wrap}`}>
+    <div data-phones className={`relative flex h-full w-full gap-4 md:gap-6 ${layout.wrap}`}>
       {screens.map((src, i) => (
         <PhoneFrame
           key={src}
@@ -124,6 +130,7 @@ export default function AppPhones({
           )}
         </PhoneFrame>
       ))}
+      {layout.floats && <PhoneFloats kind={layout.floats} />}
     </div>
   );
 }

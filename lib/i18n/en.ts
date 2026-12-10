@@ -309,6 +309,7 @@ export const en: Record<MessageKey, string> = {
   "feature.recap.body":
     "A summary of the event, or of several, with photos, people and moments to look back on.",
   "feature.recap.slot": "Screenshot of the recap",
+  "feature.recap.streak": "weeks in a row",
   "how.eyebrow": "How it works",
   "how.title1": "One night,",
   "how.title2": "four steps.",
