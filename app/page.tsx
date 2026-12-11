@@ -4,7 +4,6 @@ import Hero from "@/components/Hero";
 import Manifesto from "@/components/Manifesto";
 import Features from "@/components/Features";
 import Posters from "@/components/Posters";
-import CityMap from "@/components/CityMap";
 import Faq from "@/components/Faq";
 import ClubsCta from "@/components/ClubsCta";
 import FinalCta from "@/components/FinalCta";
@@ -20,7 +19,6 @@ export default function Home() {
         <Manifesto />
         <Features />
         <Posters />
-        <CityMap />
         <ClubsCta />
         <Faq />
         <FinalCta />

@@ -62,6 +62,20 @@ export const FEATURES: Feature[] = [
     screens: ["/app/screens/9.png"],
     span: "md:col-span-6",
   },
+  {
+    id: "mapa",
+    slot: "mapa",
+    variant: "floatRight",
+    screens: ["/app/screens/11.png"],
+    span: "md:col-span-7",
+  },
+  {
+    id: "historial",
+    slot: "historial",
+    variant: "tiltRight",
+    screens: ["/app/screens/12.png"],
+    span: "md:col-span-5",
+  },
 ];
 
 export const STEPS: {
