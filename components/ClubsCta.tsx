@@ -13,7 +13,7 @@ export default function ClubsCta() {
   return (
     <section
       id="salas"
-      className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden rounded-[36px] bg-black px-[clamp(1.25rem,3vw,3.5rem)] py-[clamp(5rem,10vw,9rem)] text-center text-white md:rounded-[56px]"
+      className="relative isolate min-h-[100svh] flex items-center justify-center overflow-hidden rounded-[36px] bg-black px-[clamp(1.25rem,3vw,3.5rem)] py-[clamp(5rem,10vw,9rem)] text-center text-white md:rounded-[56px]"
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div

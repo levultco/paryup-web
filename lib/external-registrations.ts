@@ -20,7 +20,9 @@ export type ExternalBooking = {
     | "ACCEPTED"
     | "REJECTED"
     | "CANCELLED"
-    | "CLOSED";
+    | "CLOSED"
+    /** Reserva con depósito creada en Fourvenues: falta pagar en su pasarela. */
+    | "AWAITING_PAYMENT";
   quantity: number;
   qrCode: string | null;
   createdAt: string;
@@ -90,6 +92,7 @@ const COPY = {
       UNCONFIRMED: "Pendiente de confirmar con Fourvenues",
       FAILED: "No se pudo enviar",
       SENDING: "Enviando…",
+      AWAITING_PAYMENT: "Falta pagar para confirmar la reserva",
     },
   },
   en: {
@@ -137,6 +140,7 @@ const COPY = {
       UNCONFIRMED: "Awaiting confirmation from Fourvenues",
       FAILED: "Couldn't be sent",
       SENDING: "Sending…",
+      AWAITING_PAYMENT: "Payment needed to confirm the booking",
     },
   },
 } as const;
