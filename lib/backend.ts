@@ -25,6 +25,16 @@ type BackendInit = Omit<RequestInit, "headers"> & {
   headers?: Record<string, string>;
 };
 
+export function visitorHeaders(request: Request): Record<string, string> {
+  const country =
+    request.headers.get("cf-ipcountry") ?? request.headers.get("x-vercel-ip-country");
+  return {
+    "User-Agent": request.headers.get("user-agent") ?? "",
+    "x-paryup-web": "1",
+    ...(country ? { "x-paryup-country": country } : {}),
+  };
+}
+
 export function backendFetch(path: string, init: BackendInit = {}) {
   const { token, headers, ...rest } = init;
   return fetch(`${API_URL}${path}`, {

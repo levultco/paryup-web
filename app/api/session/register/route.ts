@@ -5,6 +5,7 @@ import {
   SESSION_COOKIE,
   SESSION_MAX_AGE,
   backendFetch,
+  visitorHeaders,
   fetchSessionUser,
 } from "@/lib/backend";
 import { cookieOptions } from "@/lib/session-cookie";
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...visitorHeaders(request),
         Origin: new URL(API_URL).origin,
       },
       body: JSON.stringify({ email, password, name: email.split("@")[0] }),
