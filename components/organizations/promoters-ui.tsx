@@ -1,5 +1,6 @@
 "use client";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { CloseIcon } from "@/components/icons/solar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -103,11 +104,11 @@ export function Segmented<T extends string>({
 }
 
 export function Avatar({
-  name,
+  id,
   image,
   size = 40,
 }: {
-  name: string;
+  id: string;
   image?: string | null;
   size?: number;
 }) {
@@ -116,12 +117,7 @@ export function Avatar({
       className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-white/20 to-white/[0.06] text-sm font-semibold text-white"
       style={{ width: size, height: size }}
     >
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" className="h-full w-full object-cover" />
-      ) : (
-        name.trim().charAt(0).toUpperCase() || "P"
-      )}
+      <UserAvatar id={id} image={image} />
     </span>
   );
 }

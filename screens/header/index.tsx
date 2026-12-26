@@ -1,5 +1,6 @@
 "use client";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { ParyUpIsoIcon } from "@/public/icons/icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -62,9 +63,11 @@ export const Header = ({ isLoading = false, showLogo = true }: HeaderProps) => {
     }
   }, []);
   const to = (href: string) => {
-    if (!mainOrigin || !href.startsWith("/") || href.startsWith("/login")) return href;
+    if (!mainOrigin || !href.startsWith("/") || href.startsWith("/login"))
+      return href;
     // El panel vive en este mismo subdominio: /organizations -> / (no es ruta de la web principal).
-    if (href === PANEL_DIR || href.startsWith(`${PANEL_DIR}/`)) return panelCleanPath(href);
+    if (href === PANEL_DIR || href.startsWith(`${PANEL_DIR}/`))
+      return panelCleanPath(href);
     return `${mainOrigin}${href}`;
   };
   const [isAdmin, setIsAdmin] = useState(false);
@@ -102,7 +105,6 @@ export const Header = ({ isLoading = false, showLogo = true }: HeaderProps) => {
     status === "authenticated" ? "/tickets" : "/login?next=/tickets";
   const displayName = user?.name || user?.nickname || t("header.account");
   const handle = user?.nickname ? `@${user.nickname}` : user?.email;
-  const initial = displayName.trim().charAt(0).toUpperCase() || "P";
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const activeItem: LanguageItemProps =
@@ -427,33 +429,16 @@ export const Header = ({ isLoading = false, showLogo = true }: HeaderProps) => {
                 <FloatingDisclosure
                   label={t("header.userMenu")}
                   trigger={
-                    user.image ? (
-                      <img
-                        src={user.image}
-                        alt={displayName}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center bg-white/15 text-base font-semibold text-white">
-                        {initial}
-                      </span>
-                    )
+                    <UserAvatar
+                      id={user.id}
+                      image={user.image}
+                      alt={displayName}
+                    />
                   }
                   header={
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15">
-                        {user.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={user.image}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-base font-semibold text-white">
-                            {initial}
-                          </span>
-                        )}
+                        <UserAvatar id={user.id} image={user.image} />
                       </span>
                       <span className="flex min-w-0 flex-col leading-tight">
                         <span className="flex min-w-0 items-center gap-1.5">
@@ -478,7 +463,8 @@ export const Header = ({ isLoading = false, showLogo = true }: HeaderProps) => {
                   headerLabel={t("menu.profile")}
                   onHeaderSelect={() => {
                     const target = to("/profile");
-                    if (target.startsWith("http")) window.location.assign(target);
+                    if (target.startsWith("http"))
+                      window.location.assign(target);
                     else router.push(target);
                   }}
                   items={ProfileMenuItems.filter(
@@ -512,7 +498,8 @@ export const Header = ({ isLoading = false, showLogo = true }: HeaderProps) => {
                           return;
                         }
                         const target = to(item.href);
-                        if (target.startsWith("http")) window.location.assign(target);
+                        if (target.startsWith("http"))
+                          window.location.assign(target);
                         else router.push(target);
                       }
                     },

@@ -1,5 +1,7 @@
 "use client";
 
+import { defaultAvatarAccent, defaultAvatarUrl } from "@/lib/default-avatar";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -19,14 +21,12 @@ import {
 import { VerifiedBadge } from "@/components/profile/VerifiedBadge";
 import {
   resolveBadge,
+  resolveProfileBanner,
   socialLinksOf,
   type SocialPlatformId,
 } from "@/lib/social";
 import { ContinuousTabs } from "@/components/watermelon/continuous-tabs";
-import {
-  DEFAULT_AVATAR_ACCENT,
-  FALLBACK_BANNER_COLOR,
-} from "@/lib/avatar-accent";
+import { FALLBACK_BANNER_COLOR } from "@/lib/avatar-accent";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { intlLocale, type Locale } from "@/lib/i18n";
@@ -116,12 +116,15 @@ export function ProfileScreen({
 }) {
   const { t, locale } = useI18n();
   const [tab, setTab] = useState("attended");
-  const avatar = cleanUrl(user.image) ?? cleanUrl(user.avatarTabUrl);
+  const photo = cleanUrl(user.image) ?? cleanUrl(user.avatarTabUrl);
+  const avatar = photo ?? defaultAvatarUrl(user.id);
   const isVip = (user.globalRole ?? "").toUpperCase().includes("VIP");
-  const banner = cleanUrl(user.banner) ?? (isVip ? VIP_FALLBACK_BANNER : null);
+  const banner =
+    cleanUrl(resolveProfileBanner(user)) ??
+    (isVip ? VIP_FALLBACK_BANNER : null);
   // Sin banner: degradado con el color del avatar y el avatar desenfocado encima,
-  // como en la app. Sin avatar se usa el acento por defecto.
-  const bannerAccent = accent ?? (avatar ? null : DEFAULT_AVATAR_ACCENT);
+  // como en la app. Sin foto se usan el avatar y el color que le tocan.
+  const bannerAccent = accent ?? (photo ? null : defaultAvatarAccent(user.id));
   const links = socialLinksOf(user.socialLinks);
   const badge = resolveBadge(user);
   const followers = user.followersCount ?? 0;
@@ -143,14 +146,12 @@ export function ProfileScreen({
               })`,
             }}
           >
-            {avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={avatar}
-                alt=""
-                className="absolute inset-0 h-full w-full scale-[1.6] object-cover opacity-50 blur-[60px]"
-              />
-            ) : null}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={avatar}
+              alt=""
+              className="absolute inset-0 h-full w-full scale-[1.6] object-cover opacity-50 blur-[60px]"
+            />
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent from-[12%] via-black/35 via-[58%] to-black" />
@@ -159,20 +160,7 @@ export function ProfileScreen({
       <div className="relative z-10 mx-auto w-full max-w-3xl px-[clamp(1.25rem,3vw,2rem)]">
         <div className="-mt-14 flex items-center gap-5">
           <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-black bg-[#151515]">
-            {avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={avatar}
-                alt={user.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#FF3D71] via-[#7C3AED] to-[#00D1FF]">
-                <span className="font-display text-4xl font-bold text-white">
-                  {user.name.trim().charAt(0).toUpperCase()}
-                </span>
-              </div>
-            )}
+            <UserAvatar id={user.id} image={photo} alt={user.name} />
           </div>
 
           <div className="min-w-0 flex-1">

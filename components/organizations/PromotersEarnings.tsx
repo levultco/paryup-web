@@ -323,7 +323,7 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
                   className="flex flex-col gap-5 rounded-[28px] bg-raised p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar name={r.name} size={36} />
+                    <Avatar id={r.promoterId} size={36} />
                     <span className="min-w-0 flex-1 truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
                       {r.name}
                     </span>

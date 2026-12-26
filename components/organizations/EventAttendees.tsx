@@ -1,5 +1,6 @@
 "use client";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
@@ -113,16 +114,7 @@ export function EventAttendees({ eventId }: { eventId: string }) {
                 className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-semibold text-white">
-                  {a.holder.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={a.holder.image}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    a.holder.name.trim().charAt(0).toUpperCase() || "P"
-                  )}
+                  <UserAvatar id={a.holder.id} image={a.holder.image} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
                   <span className="truncate text-sm font-medium text-white">

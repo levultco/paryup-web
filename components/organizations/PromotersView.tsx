@@ -155,7 +155,7 @@ function AssignmentRow({
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]"
       >
-        <Avatar name={a.promoter.name} image={a.promoter.image} />
+        <Avatar id={a.promoter.id} image={a.promoter.image} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
             {a.promoter.name}

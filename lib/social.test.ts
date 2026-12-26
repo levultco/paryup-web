@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { buildSocialUrl, resolveBadge, socialLinksOf } from "./social";
+import {
+  buildSocialUrl,
+  resolveBadge,
+  resolveProfileBanner,
+  socialLinksOf,
+} from "./social";
 
 describe("redes", () => {
   test("un usuario se convierte en la URL de su plataforma", () => {
@@ -60,5 +65,29 @@ describe("redes", () => {
       resolveBadge({ proExpiresAt: "2026-01-01T00:00:00Z" }, now),
     ).toBeNull();
     expect(resolveBadge(null, now)).toBeNull();
+  });
+});
+
+describe("banner del perfil", () => {
+  const now = new Date("2026-12-25T00:00:00Z");
+  const banner = "https://media.paryup.com/banner.jpg";
+
+  test("solo se muestra con insignia vigente", () => {
+    expect(resolveProfileBanner({ banner }, now)).toBeNull();
+    expect(
+      resolveProfileBanner(
+        { banner, proExpiresAt: "2026-12-21T20:38:34Z" },
+        now,
+      ),
+    ).toBeNull();
+    expect(
+      resolveProfileBanner(
+        { banner, proExpiresAt: "2027-01-21T00:00:00Z" },
+        now,
+      ),
+    ).toBe(banner);
+    expect(resolveProfileBanner({ banner, isVerified: true }, now)).toBe(
+      banner,
+    );
   });
 });

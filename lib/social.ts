@@ -125,3 +125,11 @@ export function resolveBadge(
   }
   return null;
 }
+
+export function resolveProfileBanner(
+  user: (Parameters<typeof resolveBadge>[0] & { banner?: string | null }) | null,
+  now: Date = new Date(),
+): string | null {
+  if (!resolveBadge(user, now)) return null;
+  return user?.banner?.trim() || null;
+}

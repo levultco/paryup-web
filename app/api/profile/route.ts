@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, backendFetch } from "@/lib/backend";
 import { getAvatarAccent } from "@/lib/avatar-accent-server";
+import { resolveProfileBanner } from "@/lib/social";
 
 /** Perfil propio: datos de `/users/me` y fiestas asistidas de `/users/me/attended-events`. */
 export async function GET() {
@@ -25,9 +26,9 @@ export async function GET() {
     // Las fiestas asistidas son un extra: si fallan, el perfil se muestra igual.
     const events = attended.ok ? ((await attended.json()).events ?? []) : [];
     // Sin banner propio, el perfil usa el color dominante del avatar (como la app).
-    const hasBanner =
-      typeof user?.banner === "string" && user.banner.trim() !== "";
-    const accent = hasBanner ? null : await getAvatarAccent(user?.image);
+    const accent = resolveProfileBanner(user)
+      ? null
+      : await getAvatarAccent(user?.image);
     return NextResponse.json({ user, events, accent });
   } catch {
     return NextResponse.json({ error: "backend" }, { status: 502 });

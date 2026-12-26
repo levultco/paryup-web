@@ -1,5 +1,6 @@
 "use client";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
@@ -24,15 +25,10 @@ const REQUEST_FILTERS: (RequestStatus | "")[] = [
 ];
 const LIST_FILTERS = ["", "ACTIVE", "USED"] as const;
 
-function Person({ name, image }: { name: string; image: string | null }) {
+function Person({ id, image }: { id: string; image: string | null }) {
   return (
     <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-semibold text-white">
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" className="h-full w-full object-cover" />
-      ) : (
-        name.trim().charAt(0).toUpperCase() || "P"
-      )}
+      <UserAvatar id={id} image={image} />
     </span>
   );
 }
@@ -170,7 +166,7 @@ export function EventAccess({ eventId }: { eventId: string }) {
                 key={r.id}
                 className="flex flex-wrap items-start gap-3 py-3 first:pt-0 last:pb-0"
               >
-                <Person name={r.requester.name} image={r.requester.image} />
+                <Person id={r.requester.id} image={r.requester.image} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
                   <span className="truncate text-sm font-medium text-white">
                     {r.requester.name}
@@ -257,7 +253,7 @@ export function EventAccess({ eventId }: { eventId: string }) {
                 key={e.id}
                 className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
               >
-                <Person name={e.user.name} image={e.user.image} />
+                <Person id={e.user.id} image={e.user.image} />
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
                   <span className="truncate text-sm font-medium text-white">
                     {e.user.name}

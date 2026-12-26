@@ -1,5 +1,6 @@
 "use client";
 
+import { UserAvatar } from "@/components/common/UserAvatar";
 import {
   ChevronRightIcon,
   CloseIcon,
@@ -44,18 +45,18 @@ function Person({
   user,
   children,
 }: {
-  user: { name: string; nickname: string | null; image: string | null };
+  user: {
+    id: string;
+    name: string;
+    nickname: string | null;
+    image: string | null;
+  };
   children?: React.ReactNode;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-semibold text-white">
-        {user.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={user.image} alt="" className="h-full w-full object-cover" />
-        ) : (
-          user.name.trim().charAt(0).toUpperCase() || "P"
-        )}
+        <UserAvatar id={user.id} image={user.image} />
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate text-sm font-medium text-white">
@@ -437,6 +438,7 @@ export function TeamView() {
                   <Person
                     user={
                       i.targetUser ?? {
+                        id: i.id,
                         name: i.email ?? "—",
                         nickname: null,
                         image: null,
