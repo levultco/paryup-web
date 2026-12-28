@@ -166,7 +166,7 @@ export const legalEs: Record<LegalId, LegalDoc> = {
               "Cuenta y perfil: nombre, nombre de usuario, correo electrónico, foto, banner, biografía, enlaces a redes, ciudad, fecha de nacimiento y género si decides indicarlos.",
               "Inicio de sesión: si entras con Google, recibimos tu nombre, correo y foto desde tu cuenta de Google. No recibimos tu contraseña de Google.",
               "Entradas y pagos: eventos a los que vas, entradas compradas, listas en las que entras, importes y estado del pago. Los datos de tu tarjeta los procesa Stripe; nosotros no los almacenamos.",
-              "Contenido y comunicaciones: mensajes, fotos, álbumes, recaps, mensajes de voz y reacciones que compartes dentro de la app.",
+              "Contenido y comunicaciones: mensajes, fotos, recaps, mensajes de voz y reacciones que compartes dentro de la app.",
               "Relaciones: personas a las que sigues, que te siguen, amistades, matches, bloqueos y silencios.",
               "Ubicación: si lo permites, tu ubicación aproximada para mostrarte eventos cercanos y, si lo activas, para compartirla en directo con tus amigos.",
               "Contactos: solo si lo permites, para encontrar a personas que ya usan ParyUp. Los usamos para esa comprobación y no los usamos para otros fines.",
