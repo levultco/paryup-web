@@ -12,8 +12,11 @@ import { FloatingInput } from "@/components/watermelon/floating-input";
 import { ShimmerButton } from "@/components/watermelon/shimmer-button";
 import {
   USERNAME_REGEX,
+  isAdult,
+  maskBirthDate,
   nextSignupStep,
   normalizeUsername,
+  parseBirthDate,
 } from "@/lib/signup-state";
 
 /**
@@ -104,7 +107,7 @@ function VerifyStep({
       return;
     }
     setSent(ok ? "sent" : "idle");
-    if (!ok) setError("send");
+    if (!ok) setError(data.code === "wait" ? "wait" : "send");
   };
 
   useEffect(() => {
@@ -187,6 +190,16 @@ function ProfileStep({
   const provisional = user.name === user.email.split("@")[0];
   const [name, setName] = useState(provisional ? "" : user.name);
   const [username, setUsername] = useState(user.nickname ?? "");
+  const [birthInput, setBirthInput] = useState("");
+  const birthDate = parseBirthDate(birthInput);
+  const birthError =
+    birthInput.length < 10
+      ? null
+      : !birthDate
+        ? t("signup.profile.birthInvalid")
+        : !isAdult(birthDate)
+          ? t("signup.profile.error.underage")
+          : null;
   const [availability, setAvailability] = useState<Availability>("idle");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -221,9 +234,14 @@ function ProfileStep({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || availability === "taken" || availability === "invalid") return;
+    if (!birthDate || birthError) return;
     setBusy(true);
     setError(null);
-    const { ok, data } = await post("/api/session/profile", { name, username });
+    const { ok, data } = await post("/api/session/profile", {
+      name,
+      username,
+      birthDate,
+    });
     setBusy(false);
     if (ok && data.user) onDone(data.user);
     else {
@@ -278,9 +296,19 @@ function ProfileStep({
           ) : null
         }
       />
-      {hint || error ? (
+      <FloatingInput
+        id="profile-birth-date"
+        inputMode="numeric"
+        autoComplete="off"
+        label={t("signup.profile.birthDate")}
+        labelClassName="bg-background"
+        value={birthInput}
+        onChange={(e) => setBirthInput(maskBirthDate(e.target.value))}
+        maxLength={10}
+      />
+      {hint || birthError || error ? (
         <p role="alert" className="-mt-2 text-sm text-red-400">
-          {hint ?? t(`signup.profile.error.${error}`)}
+          {hint ?? birthError ?? t(`signup.profile.error.${error}`)}
         </p>
       ) : null}
       <ShimmerButton
@@ -288,6 +316,8 @@ function ProfileStep({
         disabled={
           busy ||
           name.trim().length < 2 ||
+          !birthDate ||
+          !!birthError ||
           availability === "taken" ||
           availability === "invalid" ||
           availability === "checking" ||

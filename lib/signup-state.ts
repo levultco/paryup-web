@@ -30,3 +30,38 @@ export function nextSignupStep(user: {
   if (!user.basicProfileComplete) return "profile";
   return null;
 }
+
+export const MINIMUM_AGE = 18;
+
+export function maskBirthDate(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+    .filter(Boolean)
+    .join("/");
+}
+
+export function parseBirthDate(value: string, now = new Date()): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (!match) return null;
+  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    year < 1900 ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day ||
+    date.getTime() > now.getTime()
+  ) {
+    return null;
+  }
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
+export function isAdult(birthDate: string, now = new Date()): boolean {
+  const limit = Date.UTC(
+    now.getUTCFullYear() - MINIMUM_AGE,
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  return Date.parse(`${birthDate}T00:00:00.000Z`) <= limit;
+}

@@ -11,19 +11,29 @@ export async function POST(request: Request) {
   const name = typeof body?.name === "string" ? body.name : "";
   const username = typeof body?.username === "string" ? body.username : "";
 
+  const birthDate = typeof body?.birthDate === "string" ? body.birthDate : "";
+
   let res: Response;
   try {
     res = await backendFetch("/users/me/basic-profile", {
       method: "POST",
       token,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, username }),
+      body: JSON.stringify({ name, username, birthDate }),
     });
   } catch {
     return NextResponse.json({ code: "connect" }, { status: 502 });
   }
   if (!res.ok) {
-    const code = res.status === 409 ? "taken" : res.status === 400 ? "invalid" : "generic";
+    const failure = await res.json().catch(() => null);
+    const code =
+      failure?.code === "UNDERAGE"
+        ? "underage"
+        : res.status === 409
+          ? "taken"
+          : res.status === 400
+            ? "invalid"
+            : "generic";
     return NextResponse.json({ code }, { status: res.status === 409 ? 409 : 400 });
   }
   const user = await fetchSessionUser(token);

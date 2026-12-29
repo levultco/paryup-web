@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   const action = body?.action === "verify" ? "verify" : "send";
   const call = (path: string, payload: Record<string, string>) =>
     backendFetch(path, {
+      token,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
   try {
     if (action === "send") {
       const res = await call("/auth/send-email-verification", { email: user.email });
+      if (res.status === 429) return NextResponse.json({ code: "wait" }, { status: 429 });
       if (!res.ok) return NextResponse.json({ code: "generic" }, { status: 502 });
       return NextResponse.json(await res.json());
     }

@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 const TABS = [
   { href: "/organizations/admin/fourvenues", label: "Vinculaciones Fourvenues" },
   { href: "/organizations/admin/backstage-leads", label: "Solicitudes Backstage" },
+  { href: "/organizations/admin/age-unlock", label: "Desbloqueo por edad" },
 ];
 
 /** Pestañas de administración: el fondo se desliza hasta la sección elegida. */
