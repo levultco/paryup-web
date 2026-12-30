@@ -8,9 +8,10 @@ import { EventAttendees } from "@/components/organizations/EventAttendees";
 import { FourvenuesEventStats } from "@/components/organizations/FourvenuesEventStats";
 import { EventSales } from "@/components/organizations/EventSales";
 import { SalesChart } from "@/components/organizations/SalesChart";
+import { EventChangeDialog } from "@/components/organizations/refund-dialogs";
 import { StatusBadge } from "@/components/organizations/EventsList";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { pillButton } from "@/components/organizations/ui";
+import { Notice, pillButton } from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import type { EventStatus } from "@/lib/events-admin";
 import { intlLocale } from "@/lib/i18n";
@@ -35,6 +36,9 @@ export function EventDetail({ eventId }: { eventId: string }) {
   const base = `/${slug}/events`;
   const [event, setEvent] = useState<EventSummary | null>(null);
   const [failed, setFailed] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [notified, setNotified] = useState<number | null>(null);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
@@ -81,6 +85,13 @@ export function EventDetail({ eventId }: { eventId: string }) {
   const showSales = published && can(ORG_PERMISSIONS.statsView);
   const showAttendees = published && can(ORG_PERMISSIONS.accessControlView);
   const fourvenues = event.source === "FOURVENUES";
+  const canDeclareChange =
+    !fourvenues &&
+    event.status === "PUBLISHED" &&
+    !!event.date &&
+    new Date(event.date).getTime() > now &&
+    can(ORG_PERMISSIONS.eventsEdit) &&
+    can(ORG_PERMISSIONS.refundsManage);
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,12 +128,39 @@ export function EventDetail({ eventId }: { eventId: string }) {
           </p>
         </div>
         <StatusBadge status={event.status} />
+        {canDeclareChange ? (
+          <button
+            type="button"
+            className={pillButton}
+            onClick={() => setChangeOpen(true)}
+          >
+            {t("orgs.rf.change.button")}
+          </button>
+        ) : null}
         {!fourvenues ? (
           <Link href={`${base}/${eventId}/settings`} className={pillButton}>
             {t("orgs.ev.viewSettings")}
           </Link>
         ) : null}
       </div>
+
+      {notified !== null ? (
+        <Notice tone="success">
+          {t("orgs.rf.change.done", { count: notified })}
+        </Notice>
+      ) : null}
+      {canDeclareChange ? (
+        <EventChangeDialog
+          slug={slug}
+          eventId={eventId}
+          open={changeOpen}
+          onClose={() => setChangeOpen(false)}
+          onDone={(count) => {
+            setChangeOpen(false);
+            setNotified(count);
+          }}
+        />
+      ) : null}
 
       {!published ? (
         <p className="rounded-3xl border border-dashed border-white/15 p-8 text-center text-white/55">

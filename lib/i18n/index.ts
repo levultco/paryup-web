@@ -28,6 +28,25 @@ export function detectLocale(
   return normalizeLocale(cookie) ?? normalizeLocale(browser) ?? DEFAULT_LOCALE;
 }
 
+export const LOCALE_PENDING_ATTRIBUTE = "data-locale-pending";
+
+export const LOCALE_BOOT_SCRIPT = `(function(){try{
+var m=document.cookie.match(/(?:^|; )${LOCALE_COOKIE}=([^;]*)/);
+var n=function(v){v=(v||"").trim().toLowerCase();return /^es(-|$)/.test(v)?"es":/^en(-|$)/.test(v)?"en":null};
+var l=n(m&&decodeURIComponent(m[1]))||n(navigator.language)||"${DEFAULT_LOCALE}";
+if(l==="${DEFAULT_LOCALE}")return;
+var h=document.documentElement;h.lang=l;h.setAttribute("${LOCALE_PENDING_ATTRIBUTE}","");
+setTimeout(function(){h.removeAttribute("${LOCALE_PENDING_ATTRIBUTE}")},3000);
+}catch(e){}})()`;
+
+export function localeCookieDomain(hostname: string): string | null {
+  const main = hostname.toLowerCase().replace(/^(www|backstage)\./, "");
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(main) &&
+    !main.endsWith(".localhost")
+    ? main
+    : null;
+}
+
 export type Params = Record<string, string | number>;
 
 /** Texto traducido; `{nombre}` se sustituye por `params.nombre`. Si falta, cae al español. */

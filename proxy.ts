@@ -27,6 +27,9 @@ const PUBLIC_PATHS = [
   "/api/external/fourvenues/return-status",
 ];
 
+// Enlace personal «añádeme en ParyUp»: lo abre quien aún no tiene la app.
+const FRIEND_LINK = /^\/u\/[\w-]{8,32}$/;
+
 /** Control de acceso (lista de espera). */
 function gate(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
@@ -65,7 +68,8 @@ function gate(request: NextRequest) {
   if (
     pathname === "/waitlist" ||
     pathname.startsWith("/api/waitlist") ||
-    PUBLIC_PATHS.includes(pathname)
+    PUBLIC_PATHS.includes(pathname) ||
+    FRIEND_LINK.test(pathname)
   ) {
     return NextResponse.next();
   }

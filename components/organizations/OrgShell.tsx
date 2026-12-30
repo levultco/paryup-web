@@ -19,6 +19,7 @@ import {
   PenIcon,
   SettingsIcon,
   SpeakerIcon,
+  UndoIcon,
   UsersGroupIcon,
   WidgetIcon,
 } from "@/components/icons/solar";
@@ -76,6 +77,12 @@ const NAV: readonly {
     segment: "/promoters",
     Icon: SpeakerIcon,
     permission: "promoters:manage",
+  },
+  {
+    key: "refunds",
+    segment: "/refunds",
+    Icon: UndoIcon,
+    permission: "refunds:view",
   },
   { key: "settings", segment: "/settings", Icon: SettingsIcon },
 ];

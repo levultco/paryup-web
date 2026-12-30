@@ -16,4 +16,4 @@ export const COMPANY = {
 };
 
 /** Fecha de la última revisión de los textos (YYYY-MM-DD) */
-export const LEGAL_UPDATED = "2026-10-27";
+export const LEGAL_UPDATED = "2026-12-30";

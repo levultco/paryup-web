@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/backend";
+import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n";
 import { backstageHostFor, isBackstageHost } from "@/lib/backstage-host";
 
 // Solo desarrollo: en local el navegador no comparte cookies entre localhost y
@@ -38,6 +39,14 @@ export async function GET(request: Request) {
       path: "/",
       maxAge: SESSION_MAX_AGE,
     });
+    const locale = normalizeLocale(url.searchParams.get("lang"));
+    if (locale) {
+      response.cookies.set(LOCALE_COOKIE, locale, {
+        sameSite: "lax",
+        path: "/",
+        maxAge: 31536000,
+      });
+    }
     return response;
   }
 
@@ -50,6 +59,8 @@ export async function GET(request: Request) {
     target.pathname = "/api/session/handoff";
     target.searchParams.set("token", token);
     target.searchParams.set("next", next);
+    const locale = (await cookies()).get(LOCALE_COOKIE)?.value;
+    if (locale) target.searchParams.set("lang", locale);
   }
   return NextResponse.redirect(target);
 }

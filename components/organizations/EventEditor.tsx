@@ -23,6 +23,7 @@ import { priceLabel } from "@/lib/format";
 import type { SalesSummary } from "@/lib/sales";
 import { intlLocale } from "@/lib/i18n";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
+import { CancelEventDialog } from "@/components/organizations/refund-dialogs";
 import { Select } from "@/components/organizations/select";
 import { Segmented, SwitchRow } from "@/components/organizations/promoters-ui";
 import { FormSkeleton } from "@/components/organizations/skeletons";
@@ -239,6 +240,9 @@ export function EventEditor({ eventId }: { eventId?: string }) {
       : can(ORG_PERMISSIONS.eventsCreate));
   const canPublish = !external && can(ORG_PERMISSIONS.eventsPublish);
   const canCancel = !external && can(ORG_PERMISSIONS.eventsCancel);
+  const canCancelWithRefunds =
+    canCancel && can(ORG_PERMISSIONS.refundsManage) && status === "PUBLISHED";
+  const [cancelOpen, setCancelOpen] = useState(false);
   const canDelete = !external && can(ORG_PERMISSIONS.eventsDelete);
   const canTickets = !external && can(ORG_PERMISSIONS.ticketTemplatesManage);
   const [hasSales, setHasSales] = useState(false);
@@ -275,7 +279,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     void load();
   }, [load]);
 
-  // Con ventas no se puede cancelar: se avisa antes de que el backend lo rechace.
+  // Con ventas, cancelar exige además permiso de reembolsos.
   useEffect(() => {
     if (!eventId || !can(ORG_PERMISSIONS.statsView)) return;
     let active = true;
@@ -1167,6 +1171,16 @@ export function EventEditor({ eventId }: { eventId?: string }) {
             </div>
           ) : null}
 
+          {eventId && canCancelWithRefunds ? (
+            <CancelEventDialog
+              slug={slug}
+              eventId={eventId}
+              open={cancelOpen}
+              onClose={() => setCancelOpen(false)}
+              onDone={() => router.replace(`${base}/${eventId}`)}
+            />
+          ) : null}
+
           <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/80 p-2 pl-4 backdrop-blur">
             <span className="flex-1 text-sm text-white/40" aria-live="polite">
               {dirty ? "●" : ""}
@@ -1214,9 +1228,17 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                   <button
                     type="button"
                     className={pillButton}
-                    disabled={!!busy || hasSales}
-                    title={hasSales ? t("orgs.ed.cancelBlocked") : undefined}
-                    onClick={() => setConfirm("cancel")}
+                    disabled={!!busy || (hasSales && !canCancelWithRefunds)}
+                    title={
+                      hasSales && !canCancelWithRefunds
+                        ? t("orgs.ed.cancelBlocked")
+                        : undefined
+                    }
+                    onClick={() =>
+                      canCancelWithRefunds
+                        ? setCancelOpen(true)
+                        : setConfirm("cancel")
+                    }
                   >
                     {t("orgs.ed.cancelEvent")}
                   </button>

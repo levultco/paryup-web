@@ -5,16 +5,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+// Direcciones del subdominio Backstage: con /organizations delante, cada clic pasaba por una redirección.
 const TABS = [
-  { href: "/organizations/admin/fourvenues", label: "Vinculaciones Fourvenues" },
-  { href: "/organizations/admin/backstage-leads", label: "Solicitudes Backstage" },
-  { href: "/organizations/admin/age-unlock", label: "Desbloqueo por edad" },
+  { href: "/admin/fourvenues", label: "Vinculaciones Fourvenues" },
+  { href: "/admin/backstage-leads", label: "Solicitudes Backstage" },
+  { href: "/admin/age-unlock", label: "Desbloqueo por edad" },
+  { href: "/admin/refunds", label: "Reembolsos" },
+  { href: "/admin/moderation", label: "Denuncias y soporte" },
 ];
 
 /** Pestañas de administración: el fondo se desliza hasta la sección elegida. */
 export function AdminNav() {
   const pathname = usePathname();
-  const current = TABS.find((t) => pathname.endsWith(t.href))?.href ?? TABS[0].href;
+  const current =
+    TABS.find((t) => pathname.endsWith(t.href))?.href ?? TABS[0].href;
   // Marca al instante al pulsar, sin esperar a que cargue la ruta.
   const [selected, setSelected] = useState(current);
   useEffect(() => setSelected(current), [current]);

@@ -1,6 +1,7 @@
 "use client";
 
 import { mainHostFor } from "@/lib/backstage-host";
+import { ListSkeleton } from "@/components/organizations/skeletons";
 import { useCallback, useEffect, useState } from "react";
 import { Select } from "@/components/organizations/select";
 import { primaryButton, pillButton } from "@/components/organizations/ui";
@@ -304,7 +305,7 @@ export function BackstageLeadsView() {
           No se pudieron cargar las solicitudes.
         </p>
       ) : leads === null ? (
-        <p className="text-sm text-white/45">Cargando…</p>
+        <ListSkeleton rows={2} />
       ) : leads.length === 0 ? (
         <p className="rounded-[28px] bg-raised p-8 text-center text-white/50">
           No hay solicitudes en este estado.

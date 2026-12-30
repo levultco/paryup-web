@@ -3,12 +3,15 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Card, pillButton } from "@/components/organizations/ui";
+import { Card, Notice, pillButton } from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
+import type { RefundCall } from "@/lib/refunds";
 import { formatMoney, type SalesOrder, type SalesSummary } from "@/lib/sales";
+import { OrderRefundDialog } from "@/components/organizations/refund-dialogs";
 import { Select } from "@/components/organizations/select";
+import { ORG_PERMISSIONS } from "@/lib/organizations";
 import {
   SalesOrdersSkeleton,
   SalesSummarySkeleton,
@@ -39,7 +42,14 @@ function Tile({
 /** Ventas del evento: cifras y órdenes reales del backend, sin cálculos propios. */
 export function EventSales({ eventId }: { eventId: string }) {
   const { t, locale } = useI18n();
-  const { slug } = useOrg();
+  const { slug, can } = useOrg();
+  const canRefund = can(ORG_PERMISSIONS.refundsManage);
+  const refundCall = useCallback<RefundCall>(
+    (path, init) => orgFetch(slug, `refunds${path}`, init),
+    [slug],
+  );
+  const [refundOrder, setRefundOrder] = useState<string | null>(null);
+  const [refundSent, setRefundSent] = useState(false);
   const loc = intlLocale(locale);
   const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [orders, setOrders] = useState<SalesOrder[] | null>(null);
@@ -234,6 +244,21 @@ export function EventSales({ eventId }: { eventId: string }) {
           }))}
         />
       </div>
+      {refundSent ? (
+        <div className="mt-3">
+          <Notice tone="success">{t("orgs.rf.sent")}</Notice>
+        </div>
+      ) : null}
+      <OrderRefundDialog
+        call={refundCall}
+        orderId={refundOrder}
+        onClose={() => setRefundOrder(null)}
+        onDone={() => {
+          setRefundOrder(null);
+          setRefundSent(true);
+          void loadOrders();
+        }}
+      />
       {orders === null ? (
         <SalesOrdersSkeleton rows={3} />
       ) : orders.length === 0 ? (
@@ -273,6 +298,15 @@ export function EventSales({ eventId }: { eventId: string }) {
                 <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70">
                   {t(`orgs.sl.os.${o.status}`)}
                 </span>
+                {canRefund && o.status === "PAID" && o.totalAmount > 0 ? (
+                  <button
+                    type="button"
+                    className="rounded-full px-3 py-1.5 text-sm text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
+                    onClick={() => setRefundOrder(o.id)}
+                  >
+                    {t("orgs.rf.refund")}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

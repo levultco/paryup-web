@@ -1,6 +1,7 @@
 "use client";
 
 // Herramienta interna de ParyUp (solo administradores): textos solo en español.
+import { ListSkeleton } from "@/components/organizations/skeletons";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -425,13 +426,13 @@ export function FourvenuesAdminView() {
     ["DISCONNECTED", "REJECTED", "CANCELLED"].includes(link.status);
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold text-white">
+          <h1 className="font-display text-4xl font-semibold text-white">
             Vinculaciones Fourvenues
           </h1>
-          <p className="mt-1 flex items-center gap-2 text-sm text-white/55">
+          <p className="mt-1 flex items-center gap-2 text-sm text-white/45">
             <span
               className="h-2 w-2 rounded-full"
               style={{
@@ -475,7 +476,7 @@ export function FourvenuesAdminView() {
       </div>
 
       {links === null ? (
-        <p className="text-sm text-white/50">Cargando solicitudes…</p>
+        <ListSkeleton rows={2} />
       ) : links.length === 0 ? (
         <p className="rounded-3xl bg-raised p-8 text-center text-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
           No hay solicitudes en este estado.

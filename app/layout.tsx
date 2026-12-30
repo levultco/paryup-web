@@ -3,6 +3,7 @@ import { Inter, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
+import { LOCALE_BOOT_SCRIPT } from "@/lib/i18n";
 import { AppToaster } from "@/components/ui/AppToaster";
 import { SoundEffects } from "@/components/ui/SoundEffects";
 
@@ -49,7 +50,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="es"
       className={`${display.variable} ${sans.variable} antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }} />
+      </head>
       <body>
         <LocaleProvider>
           <AuthProvider>{children}</AuthProvider>

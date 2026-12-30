@@ -27,6 +27,10 @@ html {
   color: var(--fg);
 }
 
+html[data-locale-pending] body {
+  visibility: hidden;
+}
+
 html.lenis,
 html.lenis body {
   height: auto;

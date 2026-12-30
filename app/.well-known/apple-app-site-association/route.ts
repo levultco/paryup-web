@@ -11,7 +11,7 @@ export function GET() {
         details: [
           {
             appIDs: [`${teamId}.${BUNDLE_ID}`],
-            components: [{ "/": "/events/*" }, { "/": "/r/*" }],
+            components: [{ "/": "/events/*" }, { "/": "/r/*" }, { "/": "/u/*" }],
           },
         ],
       },

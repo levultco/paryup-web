@@ -20,7 +20,7 @@ const features = [
   },
   {
     icon: "🤝",
-    title: "Matches",
+    title: "Conexiones",
     text: "Las personas con las que coincides en cada evento.",
   },
   {
