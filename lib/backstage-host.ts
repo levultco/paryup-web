@@ -5,6 +5,13 @@
 
 export const PANEL_DIR = "/organizations";
 
+/** Administración de ParyUp: vive en la web principal, fuera de Backstage (no exige organización). */
+export const ADMIN_DIR = "/admin";
+
+export function isAdminPath(pathname: string): boolean {
+  return pathname === ADMIN_DIR || pathname.startsWith(`${ADMIN_DIR}/`);
+}
+
 /** Rutas compartidas con la web principal que no son una organización. */
 const SHARED_PATHS = [
   "/api",

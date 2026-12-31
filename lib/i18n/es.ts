@@ -390,6 +390,20 @@ export const es = {
   "auth.error.exists": "Ya existe una cuenta con ese email. Inicia sesión.",
   "auth.error.weak": "La contraseña debe tener al menos 8 caracteres.",
   "auth.error.email": "Introduce un email válido.",
+  "login.forgot": "¿Has olvidado tu contraseña?",
+  "reset.title": "Recupera tu contraseña",
+  "reset.subtitle": "Escribe el correo de tu cuenta y te enviaremos un código.",
+  "reset.sent":
+    "Si {email} tiene cuenta, te hemos enviado un código de 6 dígitos.",
+  "reset.codeTitle": "Introduce el código",
+  "reset.continue": "Continuar",
+  "reset.passwordHint":
+    "Mínimo 8 caracteres. Al cambiarla se cierra la sesión en todos tus dispositivos.",
+  "reset.repeatPassword": "Repite la contraseña",
+  "reset.mismatch": "Las contraseñas no coinciden.",
+  "reset.newPassword": "Contraseña nueva",
+  "reset.send": "Enviar código",
+  "reset.submit": "Cambiar contraseña",
   "signup.verify.title": "Verifica tu correo",
   "signup.verify.subtitle": "Te hemos enviado un código de 6 dígitos a {email}.",
   "signup.verify.code": "Código",
@@ -446,6 +460,8 @@ export const es = {
   "auth.error.generic": "No se pudo iniciar sesión.",
   "auth.error.google": "No se pudo iniciar sesión con Google.",
   "auth.error.credentials": "Email o contraseña incorrectos.",
+  "auth.error.suspended":
+    "Tu cuenta está suspendida. Si crees que es un error, escribe a paryup@paryup.com.",
   "auth.error.noAccount":
     "No hay ninguna cuenta con ese Google. Crea una cuenta.",
 

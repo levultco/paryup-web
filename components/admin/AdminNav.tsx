@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-// Direcciones del subdominio Backstage: con /organizations delante, cada clic pasaba por una redirección.
 const TABS = [
   { href: "/admin/fourvenues", label: "Vinculaciones Fourvenues" },
   { href: "/admin/backstage-leads", label: "Solicitudes Backstage" },

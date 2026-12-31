@@ -16,6 +16,8 @@ import {
   type ReportSummary,
   SUPPORT_CATEGORY,
   type SupportMessage,
+  type SuspendedAccount,
+  personLabel,
 } from "@/lib/moderation";
 
 const call = adminCall("/api/admin/moderation");
@@ -28,7 +30,7 @@ const date = new Intl.DateTimeFormat("es-ES", {
   minute: "2-digit",
 });
 
-function useInbox<T>(path: "/reports" | "/messages") {
+function useInbox<T>(path: "/reports" | "/messages" | "/suspended") {
   const [filter, setFilter] = useState<"open" | "closed">("open");
   const [items, setItems] = useState<T[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -84,8 +86,8 @@ function Inbox<T extends { id: string }>({
   children,
 }: {
   title: string;
-  closedLabel: string;
-  empty: { open: string; closed: string };
+  closedLabel?: string;
+  empty: { open: string; closed?: string };
   inbox: ReturnType<typeof useInbox<T>>;
   children: (item: T) => ReactNode;
 }) {
@@ -94,16 +96,18 @@ function Inbox<T extends { id: string }>({
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[17px] font-semibold text-white">{title}</h2>
-        <Select
-          size="sm"
-          value={filter}
-          onChange={inbox.changeFilter}
-          label={`Estado: ${title}`}
-          options={[
-            { value: "open", label: "Por resolver" },
-            { value: "closed", label: closedLabel },
-          ]}
-        />
+        {closedLabel ? (
+          <Select
+            size="sm"
+            value={filter}
+            onChange={inbox.changeFilter}
+            label={`Estado: ${title}`}
+            options={[
+              { value: "open", label: "Por resolver" },
+              { value: "closed", label: closedLabel },
+            ]}
+          />
+        ) : null}
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {items === null ? (
@@ -137,6 +141,7 @@ function Inbox<T extends { id: string }>({
 export function ModerationAdminView() {
   const reports = useInbox<ReportSummary>("/reports");
   const messages = useInbox<SupportMessage>("/messages");
+  const suspended = useInbox<SuspendedAccount>("/suspended");
   const [opened, setOpened] = useState<ReportSummary | null>(null);
 
   const markMessage = async (message: SupportMessage) => {
@@ -148,6 +153,17 @@ export function ModerationAdminView() {
       return messages.setError("No se pudo guardar. Inténtalo de nuevo.");
     }
     await messages.load();
+  };
+
+  const restore = async (account: SuspendedAccount) => {
+    const res = await call(`/reports/suspended/${account.id}/restore`, {
+      method: "POST",
+      body: {},
+    });
+    if (!res.ok) {
+      return suspended.setError("No se pudo reactivar. Inténtalo de nuevo.");
+    }
+    await suspended.load();
   };
 
   return (
@@ -239,13 +255,48 @@ export function ModerationAdminView() {
           </div>
         )}
       </Inbox>
+      <Inbox
+        title="Cuentas suspendidas"
+        empty={{ open: "No hay ninguna cuenta suspendida." }}
+        inbox={suspended}
+      >
+        {(account) => (
+          <div className="flex flex-wrap items-center gap-3 p-5">
+            <Avatar id={account.id} image={account.image} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-medium text-white">
+                {personLabel(account)}
+              </p>
+              <p className="text-sm text-white/50">
+                Desde el {date.format(new Date(account.suspendedAt))}
+              </p>
+              {account.reason ? (
+                <p className="break-words text-sm text-white/65">
+                  {account.reason}
+                </p>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              className={pillButton}
+              onClick={() => void restore(account)}
+            >
+              Reactivar cuenta
+            </button>
+          </div>
+        )}
+      </Inbox>
       <ReportDialog
         call={call}
         report={opened}
-        onClose={() => setOpened(null)}
+        onClose={() => {
+          setOpened(null);
+          void suspended.load();
+        }}
         onDone={() => {
           setOpened(null);
           void reports.load();
+          void suspended.load();
         }}
       />
     </div>

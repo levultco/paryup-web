@@ -385,6 +385,20 @@ export const en: Record<MessageKey, string> = {
   "auth.error.exists": "An account with that email already exists. Sign in.",
   "auth.error.weak": "Password must be at least 8 characters.",
   "auth.error.email": "Enter a valid email.",
+  "login.forgot": "Forgot your password?",
+  "reset.title": "Reset your password",
+  "reset.subtitle": "Enter your account's email and we'll send you a code.",
+  "reset.sent":
+    "If {email} has an account, we've sent it a 6-digit code.",
+  "reset.codeTitle": "Enter the code",
+  "reset.continue": "Continue",
+  "reset.passwordHint":
+    "At least 8 characters. Changing it signs you out on all your devices.",
+  "reset.repeatPassword": "Repeat password",
+  "reset.mismatch": "Passwords don't match.",
+  "reset.newPassword": "New password",
+  "reset.send": "Send code",
+  "reset.submit": "Change password",
   "signup.verify.title": "Verify your email",
   "signup.verify.subtitle": "We sent a 6-digit code to {email}.",
   "signup.verify.code": "Code",
@@ -440,6 +454,8 @@ export const en: Record<MessageKey, string> = {
   "auth.error.generic": "Couldn't log in.",
   "auth.error.google": "Couldn't log in with Google.",
   "auth.error.credentials": "Wrong email or password.",
+  "auth.error.suspended":
+    "Your account is suspended. If you think this is a mistake, email paryup@paryup.com.",
   "auth.error.noAccount":
     "There's no account for that Google. Create an account.",
 

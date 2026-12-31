@@ -28,7 +28,12 @@ type AuthContextValue = {
   status: AuthStatus;
   login: (email: string, password: string) => Promise<string | null>;
   loginWithGoogle: (idToken: string, register?: boolean) => Promise<string | null>;
-  register: (email: string, password: string) => Promise<string | null>;
+  /** Crea la cuenta con el código que se envió al correo. */
+  register: (
+    email: string,
+    password: string,
+    code: string,
+  ) => Promise<string | null>;
   /** Sustituye el usuario tras completar un paso (perfil, verificación). */
   updateUser: (user: AuthUser) => void;
   logout: () => Promise<void>;
@@ -90,8 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [submit],
   );
   const register = useCallback(
-    (email: string, password: string) =>
-      submit({ email, password }, "/api/session/register"),
+    (email: string, password: string, code: string) =>
+      submit({ email, password, code }, "/api/session/register"),
     [submit],
   );
   const updateUser = useCallback((next: AuthUser) => {

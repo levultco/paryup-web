@@ -8,23 +8,41 @@ import {
   visitorHeaders,
   fetchSessionUser,
 } from "@/lib/backend";
+import { callEmailCodes } from "@/lib/email-codes-server";
+import {
+  cleanEmail,
+  CODE_PATTERN,
+  EMAIL_PATTERN,
+} from "@/lib/email-codes";
 import { cookieOptions } from "@/lib/session-cookie";
 
 // Registro con email y contraseña: usa el sign-up de better-auth (el mismo que el móvil), así la
 // cuenta es única y sirve también en la app. Solo se envían email y contraseña: ningún campo de
 // rol ni permisos puede llegar desde el navegador. El nombre real se pide después.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// El correo se verifica antes de crear nada: el backend no admite el registro sin ese código.
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const email = cleanEmail(body?.email);
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
   const password = typeof body?.password === "string" ? body.password : "";
-  if (!EMAIL.test(email)) {
+  if (!EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ error: "email", code: "email" }, { status: 400 });
   }
   if (password.length < 8 || password.length > 128) {
     return NextResponse.json({ error: "weak", code: "weak" }, { status: 400 });
   }
+  if (!CODE_PATTERN.test(code)) {
+    return NextResponse.json({ code: "invalid" }, { status: 400 });
+  }
+  const verified = await callEmailCodes(request, "/auth/verify-email", {
+    email,
+    code,
+  });
+  if (!verified.ok) {
+    return NextResponse.json({ code: verified.code }, { status: verified.status });
+  }
+  const proof = verified.data.signupToken;
 
   let res: Response;
   try {
@@ -33,6 +51,7 @@ export async function POST(request: Request) {
       headers: {
         "Content-Type": "application/json",
         ...visitorHeaders(request),
+        ...(typeof proof === "string" ? { "x-paryup-signup-token": proof } : {}),
         Origin: new URL(API_URL).origin,
       },
       body: JSON.stringify({ email, password, name: email.split("@")[0] }),

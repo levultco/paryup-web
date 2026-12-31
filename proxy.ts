@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import {
   PANEL_DIR,
   backstageHostFor,
+  isAdminPath,
   isBackstageHost,
   isSharedPath,
   panelCleanPath,
@@ -98,6 +99,15 @@ export async function proxy(request: NextRequest) {
       login.pathname = "/api/session/backstage-login";
       return NextResponse.rewrite(login);
     }
+    // La administración ya no está en Backstage: los enlaces antiguos van a la web principal.
+    if (isAdminPath(pathname)) {
+      const exit = request.nextUrl.clone();
+      exit.pathname = "/api/session/backstage-exit";
+      const headers = new Headers(request.headers);
+      headers.set("x-backstage-exit", "admin");
+      headers.set("x-backstage-exit-path", `${pathname}${search}`);
+      return NextResponse.rewrite(exit, { request: { headers } });
+    }
     if (isSharedPath(pathname)) return gated;
     // Solo desarrollo: sin cookie en este host, la pide a localhost (ver /api/session/handoff).
     if (
@@ -126,6 +136,16 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = panelRewrite(pathname);
     return NextResponse.rewrite(url);
+  }
+
+  // Administración sin sesión: al login, y de vuelta a la misma sección. El rol lo exige su layout.
+  if (isAdminPath(pathname) && !request.cookies.get("paryup_session")) {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(login);
+  }
+  if (inPanelDir && isAdminPath(panelCleanPath(pathname))) {
+    return NextResponse.redirect(new URL(`${panelCleanPath(pathname)}${search}`, request.url));
   }
 
   // Web principal: el panel solo se sirve desde el subdominio.

@@ -17,11 +17,11 @@ async function AdminGate({ children }: { children: ReactNode }) {
   // Fuerza render en petición: las vistas cliente usan Date.now() (framer-motion).
   await connection();
   const token = await sessionToken();
-  if (!token) redirect("/login");
+  if (!token) redirect("/login?next=/admin");
   const res = await backendFetch("/authz/bootstrap", { token }).catch(
     () => null,
   );
-  if (res?.status === 401) redirect("/login");
+  if (res?.status === 401) redirect("/login?next=/admin");
   const data = res?.ok ? await res.json().catch(() => null) : null;
   if (data?.user?.globalRole !== "ADMIN") notFound();
   return (

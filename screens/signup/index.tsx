@@ -9,7 +9,9 @@ import { ParyUpIsoIcon } from "@/public/icons/icons";
 import { useAuth, type AuthUser } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { FloatingInput } from "@/components/watermelon/floating-input";
+import { CodeField, ResendCode } from "@/components/auth/CodeField";
 import { ShimmerButton } from "@/components/watermelon/shimmer-button";
+import { postJson as post } from "@/lib/post-json";
 import {
   USERNAME_REGEX,
   isAdult,
@@ -34,20 +36,6 @@ function destinationUrl(): string {
   }
   const host = window.location.host.replace(/^www\./i, "");
   return `${window.location.protocol}//backstage.${host}${next}`;
-}
-
-async function post(url: string, body: unknown) {
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    return { ok: res.ok, data };
-  } catch {
-    return { ok: false, data: { code: "connect" } };
-  }
 }
 
 /** Pasos pendientes de la cuenta, derivados siempre del backend: recupera un registro interrumpido. */
@@ -141,16 +129,7 @@ function VerifyStep({
           {t("signup.verify.subtitle", { email: user.email })}
         </p>
       </div>
-      <FloatingInput
-        id="verify-code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        label={t("signup.verify.code")}
-        labelClassName="bg-background"
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-      />
+      <CodeField value={code} onChange={setCode} />
       {error ? (
         <p role="alert" className="-mt-2 text-sm text-red-400">
           {t(`signup.verify.error.${error}`)}
@@ -164,14 +143,11 @@ function VerifyStep({
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         {t("signup.verify.submit")}
       </ShimmerButton>
-      <button
-        type="button"
-        onClick={() => void send()}
-        disabled={sent === "sending"}
-        className="text-sm text-white/60 underline-offset-4 hover:text-white hover:underline disabled:opacity-50"
-      >
-        {sent === "sent" ? t("signup.verify.resent") : t("signup.verify.resend")}
-      </button>
+      <ResendCode
+        sent={sent === "sent"}
+        busy={sent === "sending"}
+        onResend={() => void send()}
+      />
     </form>
   );
 }

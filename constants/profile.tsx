@@ -35,7 +35,7 @@ export const ProfileMenuItems: ProfileMenuItem[] = [
   {
     labelKey: "menu.admin",
     descriptionKey: "menu.adminDesc",
-    href: "/organizations/admin/fourvenues",
+    href: "/admin/fourvenues",
     icon: <ShieldIcon className="h-5 w-5" />,
     requires: "admin",
   },

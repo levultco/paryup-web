@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { ReportActions } from "@/components/admin/ReportActions";
 import { Avatar, Dialog } from "@/components/organizations/promoters-ui";
 import { NoteField } from "@/components/organizations/refund-dialogs";
 import {
@@ -88,7 +89,7 @@ function Detail({ report }: { report: ReportDetail }) {
               className="mt-2 max-h-48 rounded-xl"
             />
           ) : null}
-          {!report.message.content && !note ? (
+          {!report.message.content && !note && !report.photos.length ? (
             <p className="text-white/50">Sin texto.</p>
           ) : null}
         </Block>
@@ -192,6 +193,13 @@ function Body({
   return (
     <div className="flex flex-col gap-6">
       <Detail report={report} />
+      <ReportActions
+        call={call}
+        report={report}
+        onChange={(changes) =>
+          setReport((current) => current && { ...current, ...changes })
+        }
+      />
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
@@ -227,7 +235,7 @@ function Body({
         </div>
         <p className="text-xs text-white/40">
           Quien denunció verá el nuevo estado en la app. Cerrar la denuncia no
-          borra contenido ni bloquea a nadie.
+          retira contenido ni suspende a nadie: hazlo antes si hace falta.
         </p>
       </div>
     </div>

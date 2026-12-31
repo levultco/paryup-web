@@ -70,6 +70,18 @@ export async function POST(request: Request) {
   }
 
   const token = res.headers.get("set-auth-token");
+  if (res.status === 403) {
+    const detail = await res
+      .clone()
+      .json()
+      .catch(() => null);
+    if (detail?.code === "ACCOUNT_SUSPENDED") {
+      return NextResponse.json(
+        { error: detail.message, code: "suspended" },
+        { status: 403 },
+      );
+    }
+  }
   if (!res.ok || !token) {
     // El backend no crea cuentas con Google si no se pide el registro: la web
     // solo registra con `register: true`, el registro es explícito.
