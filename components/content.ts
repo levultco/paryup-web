@@ -95,5 +95,23 @@ export const STEPS: {
 export const FAQ_IDS = [1, 2, 3, 4, 5];
 
 // TODO: poner los enlaces reales de las tiendas cuando la app esté publicada.
-export const APP_STORE_URL = "#";
-export const PLAY_STORE_URL = "#";
+export const APP_STORE_URL: string = "#";
+export const PLAY_STORE_URL: string = "#";
+
+/**
+ * Tienda del dispositivo para una invitación, o null si aún no hay enlace. Google Play entrega
+ * `referrer` a la app al instalarla (Install Referrer); la App Store no tiene nada equivalente.
+ */
+export function inviteStoreUrl(
+  userAgent: string,
+  inviteCode: string | null,
+  stores = { ios: APP_STORE_URL, android: PLAY_STORE_URL },
+) {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) {
+    return stores.ios === "#" ? null : stores.ios;
+  }
+  if (!/Android/i.test(userAgent) || stores.android === "#") return null;
+  const url = new URL(stores.android);
+  if (inviteCode) url.searchParams.set("referrer", `invite=${inviteCode}`);
+  return url.toString();
+}

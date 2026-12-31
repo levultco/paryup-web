@@ -252,6 +252,11 @@ export const en: Record<MessageKey, string> = {
   "friend.open": "Open in ParyUp",
   "friend.join": "Join the waitlist",
   "friend.discover": "Discover ParyUp",
+  "friend.download": "Download ParyUp",
+  "friend.copyCode": "Copy the code {code}",
+  "friend.codeCopied": "Code copied",
+  "friend.codeHint":
+    "Once the app is installed, come back here and open it with the button. You can also redeem this code during your first 48 hours.",
 
   "hero.line1": "Your nights,",
   "hero.line2": "in a single app.",

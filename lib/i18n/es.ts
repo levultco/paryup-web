@@ -255,6 +255,11 @@ export const es = {
   "friend.open": "Abrir en ParyUp",
   "friend.join": "Apuntarme a la lista",
   "friend.discover": "Descubrir ParyUp",
+  "friend.download": "Descargar ParyUp",
+  "friend.copyCode": "Copiar el código {code}",
+  "friend.codeCopied": "Código copiado",
+  "friend.codeHint":
+    "Tras instalar la app, vuelve aquí y ábrela con el botón. También puedes canjear este código durante tus primeras 48 horas.",
 
   // Portada
   "hero.line1": "Tus noches,",

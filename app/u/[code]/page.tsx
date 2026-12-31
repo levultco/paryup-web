@@ -26,8 +26,13 @@ async function getInviter(code: string): Promise<Inviter | null> {
   }
 }
 
-async function Invite({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
+type Props = {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ invite?: string | string[] }>;
+};
+
+async function Invite({ params, searchParams }: Props) {
+  const [{ code }, { invite }] = await Promise.all([params, searchParams]);
   const inviter = await getInviter(code);
   if (!inviter) notFound();
   return (
@@ -37,19 +42,20 @@ async function Invite({ params }: { params: Promise<{ code: string }> }) {
       // Solo el nombre de pila: el enlace puede acabar en manos de cualquiera.
       name={inviter.name.trim().split(/\s+/)[0] || "ParyUp"}
       image={inviter.image}
+      inviteCode={
+        typeof invite === "string" && /^[A-Za-z0-9]{8}$/.test(invite)
+          ? invite.toUpperCase()
+          : null
+      }
       waitlist={process.env.WAITLIST_MODE === "true"}
     />
   );
 }
 
-export default function FriendLinkPage({
-  params,
-}: {
-  params: Promise<{ code: string }>;
-}) {
+export default function FriendLinkPage(props: Props) {
   return (
     <Suspense fallback={<main className="min-h-dvh" />}>
-      <Invite params={params} />
+      <Invite {...props} />
     </Suspense>
   );
 }
