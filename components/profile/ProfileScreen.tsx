@@ -27,7 +27,7 @@ import {
 } from "@/lib/social";
 import { ContinuousTabs } from "@/components/watermelon/continuous-tabs";
 import { FALLBACK_BANNER_COLOR } from "@/lib/avatar-accent";
-import { DISCOVERY_TZ } from "@/lib/discovery";
+import { nightKey } from "@/lib/discovery";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { intlLocale, type Locale } from "@/lib/i18n";
 import { timeLabel } from "@/lib/format";
@@ -59,7 +59,7 @@ export type AttendedEvent = {
 
 const dateFormat = (locale: Locale) =>
   new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: DISCOVERY_TZ,
+    timeZone: "UTC",
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -241,7 +241,11 @@ export function ProfileScreen({
                     </p>
                     <p className="mt-1 truncate text-sm text-white/55">
                       {[
-                        dateFormat(locale).format(new Date(event.date)),
+                        dateFormat(locale).format(
+                          new Date(
+                            `${nightKey(new Date(event.date))}T12:00:00Z`,
+                          ),
+                        ),
                         timeLabel(event.date),
                       ]
                         .filter(Boolean)

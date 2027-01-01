@@ -1,4 +1,4 @@
-import { DISCOVERY_TZ } from "@/lib/discovery";
+import { DISCOVERY_TZ, longDateLabel, nightKey } from "@/lib/discovery";
 
 const timeFormat = new Intl.DateTimeFormat("es-ES", {
   timeZone: DISCOVERY_TZ,
@@ -22,6 +22,21 @@ export function timeLabel(iso: string | null | undefined) {
 
 export function localDayKey(iso: string) {
   return dayFormat.format(new Date(iso));
+}
+
+/**
+ * Día de la noche a la que pertenece el evento, como en la app: si empieza pasada la
+ * medianoche, "noche del sábado 2 de enero".
+ */
+export function eventNightLabel(
+  iso: string,
+  currentYear?: number,
+  locale: "es" | "en" = "es",
+) {
+  const night = nightKey(new Date(iso));
+  const label = longDateLabel(night, currentYear, locale);
+  if (night === localDayKey(iso)) return label;
+  return locale === "en" ? `night of ${label}` : `noche del ${label}`;
 }
 
 export function priceLabel(

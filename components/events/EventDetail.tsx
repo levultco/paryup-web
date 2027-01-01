@@ -6,7 +6,6 @@ import { ArrowLeftIcon, MapPointIcon } from "@/components/icons/solar";
 import { EventActions } from "@/components/events/EventActions";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import type { PublicEvent } from "@/lib/events";
-import { longDateLabel } from "@/lib/discovery";
 import {
   describeListCondition,
   externalCopy,
@@ -17,7 +16,12 @@ import {
   rateStatus,
   type ExternalRates,
 } from "@/lib/external-events";
-import { localDayKey, priceLabel, timeLabel } from "@/lib/format";
+import {
+  eventNightLabel,
+  localDayKey,
+  priceLabel,
+  timeLabel,
+} from "@/lib/format";
 
 /** Contenido visible del detalle de un evento; la página del servidor aporta el JSON-LD y los datos. */
 export function EventDetail({
@@ -90,7 +94,9 @@ export function EventDetail({
                 {t("detail.when")}
               </dt>
               <dd className="mt-1 text-lg first-letter:uppercase">
-                {when ? when.dateLabel : longDateLabel(startKey, year, locale)}
+                {when
+                  ? when.dateLabel
+                  : eventNightLabel(event.date, year, locale)}
               </dd>
               {(when ? when.start : start) ? (
                 <dd className="text-white/70">
@@ -127,7 +133,10 @@ export function EventDetail({
                 <dd
                   className={`mt-1 text-lg ${
                     isExternal
-                      ? SALES_TONE_CLASS[externalSalesBadge(event.external, locale)?.tone ?? "muted"]
+                      ? SALES_TONE_CLASS[
+                          externalSalesBadge(event.external, locale)?.tone ??
+                            "muted"
+                        ]
                       : ""
                   }`}
                 >
@@ -150,7 +159,10 @@ export function EventDetail({
               ) : (
                 <ul className="space-y-3">
                   {externalRates.ticketRates.map((rate) => (
-                    <li key={rate.id} className="flex items-center justify-between gap-4">
+                    <li
+                      key={rate.id}
+                      className="flex items-center justify-between gap-4"
+                    >
                       <span>
                         <span className="block font-medium">{rate.name}</span>
                         <span className="block text-sm text-white/60">
@@ -159,7 +171,11 @@ export function EventDetail({
                       </span>
                       {rate.price !== null ? (
                         <span className="font-medium">
-                          {formatMoney(rate.price, externalRates.currency, locale)}
+                          {formatMoney(
+                            rate.price,
+                            externalRates.currency,
+                            locale,
+                          )}
                         </span>
                       ) : null}
                     </li>
@@ -170,10 +186,13 @@ export function EventDetail({
                       <span className="block text-sm text-white/60">
                         {rate.open
                           ? copy.listOpen
-                          : rate.validFrom && new Date(rate.validFrom).getTime() > nowMs
+                          : rate.validFrom &&
+                              new Date(rate.validFrom).getTime() > nowMs
                             ? copy.listSoon
                             : copy.listClosed}
-                        {rate.max ? ` · ${copy.maxPeople.replace("{n}", String(rate.max))}` : ""}
+                        {rate.max
+                          ? ` · ${copy.maxPeople.replace("{n}", String(rate.max))}`
+                          : ""}
                       </span>
                       {rate.conditions.map((condition, i) => {
                         const line = describeListCondition(condition, {
@@ -188,9 +207,13 @@ export function EventDetail({
                         ) : null;
                       })}
                       {rate.open && !rate.signup.allowed ? (
-                        <span className="mt-1 block text-sm text-white/60">{copy.listPaidUnclear}</span>
+                        <span className="mt-1 block text-sm text-white/60">
+                          {copy.listPaidUnclear}
+                        </span>
                       ) : rate.open && externalRates.writes.lists ? (
-                        <span className="mt-1 block text-sm text-white/60">{copy.listInApp}</span>
+                        <span className="mt-1 block text-sm text-white/60">
+                          {copy.listInApp}
+                        </span>
                       ) : null}
                     </li>
                   ))}
@@ -198,9 +221,13 @@ export function EventDetail({
               )}
               {externalRates ? (
                 <div>
-                  <span className="block font-medium">{copy.reservedHeading}</span>
+                  <span className="block font-medium">
+                    {copy.reservedHeading}
+                  </span>
                   <span className="block text-sm text-white/60">
-                    {externalRates.writes.bookings ? copy.reservedEnabled : copy.reservedDisabled}
+                    {externalRates.writes.bookings
+                      ? copy.reservedEnabled
+                      : copy.reservedDisabled}
                   </span>
                 </div>
               ) : null}

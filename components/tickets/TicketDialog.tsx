@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CloseIcon } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { QrCode } from "@/components/tickets/QrCode";
-import { DISCOVERY_TZ } from "@/lib/discovery";
+import { nightKey } from "@/lib/discovery";
 import { intlLocale, type Locale } from "@/lib/i18n";
 import { timeLabel } from "@/lib/format";
 import {
@@ -16,7 +16,7 @@ import {
 
 const dateFormat = (locale: Locale) =>
   new Intl.DateTimeFormat(intlLocale(locale), {
-    timeZone: DISCOVERY_TZ,
+    timeZone: "UTC",
     weekday: "short",
     day: "2-digit",
     month: "short",
@@ -67,7 +67,9 @@ export function TicketDialog({
   const date = new Date(current.event.date);
   const dateLabel = Number.isNaN(date.getTime())
     ? current.event.date
-    : dateFormat(locale).format(date).replace(".", "");
+    : dateFormat(locale)
+        .format(new Date(`${nightKey(date)}T12:00:00Z`))
+        .replace(".", "");
 
   return (
     <div
