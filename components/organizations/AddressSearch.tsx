@@ -132,20 +132,20 @@ export function AddressSearch({
         }}
       />
       {!TOKEN || failed ? (
-        <p className="mt-1 text-xs text-white/40">
+        <p className="mt-1 text-xs text-ink-3">
           {!TOKEN
             ? "Buscador de direcciones no configurado."
             : `No se pudo buscar la dirección (${failed}).`}
         </p>
       ) : null}
       {results.length > 0 ? (
-        <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-2xl border border-white/15 bg-black">
+        <ul className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-inset bg-elevated p-1.5 shadow-pop">
           {results.map((f) => (
             <li key={f.properties.mapbox_id}>
               <button
                 type="button"
                 onClick={() => pick(f)}
-                className="block w-full px-4 py-2.5 text-left text-sm text-white/80 hover:bg-white/10"
+                className="block w-full rounded-[12px] px-3 py-2 text-left text-sm text-ink hover:bg-fill-2"
               >
                 {label(f)}
               </button>

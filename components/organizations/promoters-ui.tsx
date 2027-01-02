@@ -5,6 +5,8 @@ import { CloseIcon } from "@/components/icons/solar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
+import { SectionTitle } from "@/components/organizations/ui";
 
 // Curva de Apple para sheets y disclosures: arranque rápido, asentamiento suave.
 export const APPLE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
@@ -29,14 +31,14 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`group relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none disabled:opacity-40 ${
-        checked ? "bg-emerald-400" : "bg-white/20"
+      className={`group relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors duration-300 after:absolute after:-inset-2 motion-reduce:transition-none disabled:opacity-40 ${
+        checked ? "bg-accent" : "bg-thumb"
       }`}
     >
       <span
-        className={`absolute left-[2px] top-[2px] h-[27px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-all duration-300 motion-reduce:transition-none w-[27px] group-active:w-[33px] ${
+        className={`absolute left-[2px] top-[2px] h-[22px] w-[22px] rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.35)] transition-all duration-300 group-active:w-[27px] motion-reduce:transition-none ${
           checked
-            ? "translate-x-[20px] group-active:translate-x-[14px]"
+            ? "translate-x-[18px] group-active:translate-x-[13px]"
             : "translate-x-0"
         }`}
         style={{ transitionTimingFunction: APPLE_EASE }}
@@ -44,6 +46,24 @@ export function Switch({
     </button>
   );
 }
+
+export function revealInScroller(
+  scroller: HTMLElement | null,
+  selector: string,
+) {
+  const item = scroller?.querySelector<HTMLElement>(selector);
+  if (!scroller || !item || scroller.scrollWidth <= scroller.clientWidth)
+    return;
+  const box = scroller.getBoundingClientRect();
+  const rect = item.getBoundingClientRect();
+  scroller.scrollTo({
+    left:
+      scroller.scrollLeft + rect.left - box.left - (box.width - rect.width) / 2,
+  });
+}
+
+const segment =
+  "relative z-10 flex h-8 items-center justify-center whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors duration-150";
 
 /** Control segmentado con indicador deslizante. */
 export function Segmented<T extends string>({
@@ -54,8 +74,8 @@ export function Segmented<T extends string>({
   disabled,
 }: {
   value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
+  options: { value: T; label: string; href?: string }[];
+  onChange?: (v: T) => void;
   label: string;
   disabled?: boolean;
 }) {
@@ -63,42 +83,59 @@ export function Segmented<T extends string>({
     0,
     options.findIndex((o) => o.value === value),
   );
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    revealInScroller(scroller.current, '[aria-selected="true"]');
+  }, [value]);
   return (
     <div
-      role="tablist"
-      aria-label={label}
-      className={`relative inline-grid rounded-full bg-white/[0.08] p-[3px] ${disabled ? "opacity-50" : ""}`}
-      style={{
-        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-      }}
+      ref={scroller}
+      className="-m-1 max-w-[calc(100%+0.5rem)] overflow-x-auto rounded-full p-1 [scrollbar-width:none]"
     >
-      <span
-        aria-hidden
-        className="absolute bottom-[3px] top-[3px] rounded-full bg-white/[0.18] shadow-[0_1px_3px_rgba(0,0,0,0.4)] transition-transform duration-300 motion-reduce:transition-none"
+      <div
+        role="tablist"
+        aria-label={label}
+        className={`relative inline-grid min-w-max rounded-full bg-fill-2 p-1 ${disabled ? "opacity-50" : ""}`}
         style={{
-          left: 3,
-          width: `calc((100% - 6px) / ${options.length})`,
-          transform: `translateX(${index * 100}%)`,
-          transitionTimingFunction: APPLE_EASE,
+          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
         }}
-      />
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="tab"
-          aria-selected={o.value === value}
-          disabled={disabled}
-          onClick={() => onChange(o.value)}
-          className={`relative z-10 h-8 whitespace-nowrap px-4 text-[13px] font-medium transition-colors ${
-            o.value === value
-              ? "text-white"
-              : "text-white/50 hover:text-white/80"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+      >
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 rounded-full bg-thumb shadow-thumb transition-transform duration-300 motion-reduce:transition-none"
+          style={{
+            width: `calc((100% - 8px) / ${options.length})`,
+            transform: `translateX(${index * 100}%)`,
+            transitionTimingFunction: APPLE_EASE,
+          }}
+        />
+        {options.map((o) => {
+          const cls = `${segment} ${o.value === value ? "text-ink" : "text-ink-2 hover:text-ink"}`;
+          return o.href ? (
+            <Link
+              key={o.value}
+              href={o.href}
+              role="tab"
+              aria-selected={o.value === value}
+              className={cls}
+            >
+              {o.label}
+            </Link>
+          ) : (
+            <button
+              key={o.value}
+              type="button"
+              role="tab"
+              aria-selected={o.value === value}
+              disabled={disabled}
+              onClick={() => onChange?.(o.value)}
+              className={cls}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -114,7 +151,7 @@ export function Avatar({
 }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-white/20 to-white/[0.06] text-sm font-semibold text-white"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill-2 text-sm font-semibold text-ink"
       style={{ width: size, height: size }}
     >
       <UserAvatar id={id} image={image} />
@@ -123,15 +160,15 @@ export function Avatar({
 }
 
 const DOT: Record<string, string> = {
-  ACTIVE: "bg-emerald-400",
-  PAUSED: "bg-amber-400",
-  REVOKED: "bg-white/25",
+  ACTIVE: "bg-positive",
+  PAUSED: "bg-warning",
+  REVOKED: "bg-fill-3",
 };
 export function StatusDot({ status }: { status: string }) {
   return (
     <span
       aria-hidden
-      className={`inline-block h-2 w-2 rounded-full ${DOT[status] ?? "bg-white/25"}`}
+      className={`inline-block h-2 w-2 rounded-full ${DOT[status] ?? "bg-fill-3"}`}
     />
   );
 }
@@ -139,19 +176,17 @@ export function StatusDot({ status }: { status: string }) {
 /** Grupo de filas con esquinas continuas y separadores insertados (lista agrupada de iOS). */
 export function Group({
   title,
+  aside,
   children,
 }: {
   title?: string;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section>
-      {title ? (
-        <h2 className="mb-2 px-4 text-[13px] font-medium uppercase tracking-[0.04em] text-white/40">
-          {title}
-        </h2>
-      ) : null}
-      <ul className="divide-y divide-white/[0.07] overflow-hidden rounded-[28px] bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+    <section className="min-w-0">
+      {title ? <SectionTitle aside={aside}>{title}</SectionTitle> : null}
+      <ul className="divide-y divide-hairline overflow-hidden rounded-card bg-surface shadow-card">
         {children}
       </ul>
     </section>
@@ -200,11 +235,15 @@ export function SwitchRow({
 }) {
   return (
     <div
-      className={`flex items-center justify-between gap-4 rounded-xl bg-white/[0.04] px-4 py-3 ${className}`}
+      className={`flex items-center justify-between gap-4 rounded-field bg-fill-1 px-4 py-3 ${className}`}
     >
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-[15px] text-white/90">{label}</span>
-        {hint ? <span className="text-xs text-white/40">{hint}</span> : null}
+        <span className="text-[15px] leading-5 text-ink">{label}</span>
+        {hint ? (
+          <span className="mt-0.5 text-[13px] leading-5 text-ink-3">
+            {hint}
+          </span>
+        ) : null}
       </span>
       <Switch
         checked={checked}
@@ -297,7 +336,7 @@ export function Dialog({
       <div
         aria-hidden
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 motion-reduce:transition-none"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[3px] transition-opacity duration-300 motion-reduce:transition-none"
         style={{ opacity: shown ? 1 : 0 }}
       />
       <div
@@ -306,10 +345,10 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`relative flex w-full flex-col overflow-hidden bg-[#161618] shadow-[0_30px_90px_rgba(0,0,0,0.6)] outline-none ring-1 ring-white/10 transition-[transform,opacity] duration-[420ms] motion-reduce:transition-none ${
+        className={`relative flex w-full flex-col overflow-hidden bg-surface shadow-pop outline-none transition-[transform,opacity] duration-[420ms] motion-reduce:transition-none ${
           variant === "side"
-            ? "h-full sm:max-w-[600px] sm:rounded-[28px]"
-            : `max-h-[92dvh] rounded-t-[28px] sm:rounded-[28px] ${size === "lg" ? "sm:max-w-3xl" : "sm:max-w-xl"}`
+            ? "h-full sm:max-w-[600px] sm:rounded-panel"
+            : `max-h-[92dvh] rounded-t-panel sm:rounded-panel ${size === "lg" ? "sm:max-w-3xl" : "sm:max-w-xl"}`
         }`}
         style={{
           transitionTimingFunction: APPLE_EASE,
@@ -321,23 +360,23 @@ export function Dialog({
               : "translateY(24px) scale(0.98)",
         }}
       >
-        <header className="flex items-center justify-between gap-4 px-6 pb-3 pt-5">
-          <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-white">
+        <header className="flex items-center justify-between gap-4 px-6 pb-4 pt-6">
+          <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-ink">
             {title}
           </h2>
           <button
             type="button"
             aria-label="Cerrar"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.1] text-white/70 transition-[background-color,transform] duration-100 hover:bg-white/[0.18] hover:text-white active:scale-90"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-fill-2 text-ink-2 transition-[background-color,transform] duration-100 hover:bg-fill-3 hover:text-ink active:scale-90"
           >
             <CloseIcon aria-hidden className="h-4 w-4" />
           </button>
         </header>
         <div
-          className={`overflow-y-auto overscroll-contain px-6 pb-8 pt-2 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin] ${
+          className={`bs-scroll overflow-y-auto overscroll-contain px-6 pb-7 pt-1 ${
             variant === "side"
-              ? "[&_[data-card]:first-child]:border-0 [&_[data-card]:first-child]:pt-0 [&_[data-card]]:rounded-none [&_[data-card]]:border-t [&_[data-card]]:border-white/[0.08] [&_[data-card]]:bg-transparent [&_[data-card]]:p-0 [&_[data-card]]:pt-6 [&_[data-card]]:ring-0 sm:[&_[data-card]]:p-0 sm:[&_[data-card]]:pt-6"
+              ? "[&_[data-card]:first-child]:border-0 [&_[data-card]:first-child]:pt-0 [&_[data-card]]:rounded-none [&_[data-card]]:border-t [&_[data-card]]:border-hairline [&_[data-card]]:bg-transparent [&_[data-card]]:shadow-none [&_[data-card]]:p-0 [&_[data-card]]:pt-6 [&_[data-card]]:ring-0 sm:[&_[data-card]]:p-0 sm:[&_[data-card]]:pt-6"
               : ""
           }`}
         >

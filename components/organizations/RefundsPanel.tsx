@@ -1,5 +1,6 @@
 "use client";
 
+import { UndoIcon } from "@/components/icons/solar";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import {
@@ -11,10 +12,12 @@ import { NoteField } from "@/components/organizations/refund-dialogs";
 import { Select } from "@/components/organizations/select";
 import { ListSkeleton } from "@/components/organizations/skeletons";
 import {
-  dangerButton,
-  Notice,
   pillButton,
   primaryButton,
+  dangerButton,
+  Notice,
+  EmptyState,
+  LoadError,
 } from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
@@ -29,9 +32,9 @@ import {
 import { formatMoney } from "@/lib/sales";
 
 const TONE: Partial<Record<RefundStatus, string>> = {
-  REQUESTED: "bg-amber-400/15 text-amber-200",
-  SUCCEEDED: "bg-emerald-400/15 text-emerald-200",
-  FAILED: "bg-red-500/15 text-red-300",
+  REQUESTED: "bg-warning-soft text-warning",
+  SUCCEEDED: "bg-positive-soft text-positive",
+  FAILED: "bg-negative-soft text-negative",
 };
 
 type Decision = { refund: Refund; action: "approve" | "reject" };
@@ -117,17 +120,25 @@ export function RefundsPanel({
           }))}
         />
       </div>
-      {error ? <Notice tone="error">{error}</Notice> : null}
+      {error && items?.length !== 0 ? (
+        <Notice tone="error">{error}</Notice>
+      ) : null}
       {items === null ? (
         <ListSkeleton rows={3} />
       ) : items.length === 0 ? (
-        error ? null : (
-          <p className="rounded-[28px] bg-raised p-8 text-center text-sm text-white/50">
-            {t(filter === "REQUESTED" ? "orgs.rf.emptyOpen" : "orgs.rf.empty")}
-          </p>
+        error ? (
+          <LoadError>{error}</LoadError>
+        ) : (
+          <EmptyState
+            Icon={UndoIcon}
+            title={t(
+              filter === "REQUESTED" ? "orgs.rf.emptyOpen" : "orgs.rf.empty",
+            )}
+            text={t("orgs.rf.emptyText")}
+          />
         )
       ) : (
-        <ul className="divide-y divide-white/[0.07] overflow-hidden rounded-[28px] bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+        <ul className="divide-y divide-hairline overflow-hidden rounded-card bg-surface shadow-card">
           {items.map((r) => {
             const money = (cents: number) => formatMoney(cents, r.currency, loc);
             const byParyup = !admin && !r.organizerCanDecide;
@@ -140,10 +151,10 @@ export function RefundsPanel({
                 <div className="flex flex-wrap items-start gap-3">
                   <Avatar id={r.buyer.id} image={r.buyer.image} />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <p className="truncate text-[15px] font-medium text-white">
+                    <p className="truncate text-[15px] font-medium text-ink">
                       {r.buyer.name ?? "—"}
                     </p>
-                    <p className="truncate text-sm text-white/50">
+                    <p className="truncate text-sm text-ink-2">
                       {[
                         admin ? r.organization?.name : null,
                         r.event.name,
@@ -152,39 +163,39 @@ export function RefundsPanel({
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    <p className="text-xs text-white/40">
+                    <p className="text-xs text-ink-3">
                       {t(`orgs.rf.r.${r.reason}`)} ·{" "}
                       {date.format(new Date(r.createdAt))}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
-                    <span className="tabular-nums text-white">
+                    <span className="text-[15px] font-semibold tabular-nums text-ink">
                       {money(r.amount)}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs ${TONE[r.status] ?? "bg-white/10 text-white/70"}`}
+                      className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium ${TONE[r.status] ?? "bg-fill-2 text-ink-2"}`}
                     >
                       {t(`orgs.rf.s.${r.status}`)}
                     </span>
                   </div>
                 </div>
                 {r.buyerNote ? (
-                  <p className="whitespace-pre-line break-words rounded-2xl bg-white/[0.04] px-4 py-3 text-sm text-white/75">
+                  <p className="whitespace-pre-line break-words rounded-inset bg-fill-1 px-4 py-3 text-sm text-ink">
                     {r.buyerNote}
                   </p>
                 ) : null}
                 {r.possibleDuplicate &&
                 r.reason === "DUPLICATE_PURCHASE" &&
                 r.status === "REQUESTED" ? (
-                  <p className="text-sm text-amber-200/90">
+                  <p className="text-sm text-warning">
                     {t("orgs.rf.duplicateHint")}
                   </p>
                 ) : null}
                 {!r.includesFee && r.status !== "REJECTED" ? (
-                  <p className="text-xs text-white/45">{t("orgs.rf.feeKept")}</p>
+                  <p className="text-xs text-ink-3">{t("orgs.rf.feeKept")}</p>
                 ) : null}
                 {r.decidedBy || r.decisionNote ? (
-                  <p className="break-words text-xs text-white/45">
+                  <p className="break-words text-xs text-ink-3">
                     {[
                       r.decidedBy && r.decidedAt
                         ? t("orgs.rf.decidedBy", {
@@ -199,13 +210,13 @@ export function RefundsPanel({
                   </p>
                 ) : null}
                 {r.status === "FAILED" ? (
-                  <p className="text-sm text-red-300">
+                  <p className="text-sm text-negative">
                     {t("orgs.rf.failed")}
                     {admin && r.failureMessage ? ` ${r.failureMessage}` : ""}
                   </p>
                 ) : null}
                 {admin && typeof r.stripeCostAmount === "number" ? (
-                  <p className="text-xs text-white/45">
+                  <p className="text-xs text-ink-3">
                     {t("orgs.rf.cost", {
                       amount: money(r.stripeCostAmount),
                       who: t(
@@ -217,7 +228,7 @@ export function RefundsPanel({
                   </p>
                 ) : null}
                 {byParyup && r.status === "REQUESTED" ? (
-                  <p className="text-sm text-white/50">
+                  <p className="text-sm text-ink-2">
                     {t("orgs.rf.err.paryup")}
                   </p>
                 ) : null}
@@ -330,7 +341,7 @@ function DecisionForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-white/60">
+      <p className="text-sm text-ink-2">
         {t(
           reject
             ? "orgs.rf.rejectIntro"

@@ -4,11 +4,18 @@ import { UserAvatar } from "@/components/common/UserAvatar";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Card, pillButton } from "@/components/organizations/ui";
+import {
+  Card,
+  pillButton,
+  SearchField,
+  Badge,
+  EmptyState,
+} from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
 import type { Attendee } from "@/lib/sales";
+import { UsersGroupIcon } from "@/components/icons/solar";
 import { Select } from "@/components/organizations/select";
 import { ListSkeleton } from "@/components/organizations/skeletons";
 
@@ -69,16 +76,15 @@ export function EventAttendees({ eventId }: { eventId: string }) {
   return (
     <Card title={t("orgs.sl.attendees")}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input
-          type="search"
+        <SearchField
           value={search}
-          onChange={(e) => {
+          onChange={(value) => {
             setItems(null);
-            setSearch(e.target.value);
+            setSearch(value);
           }}
           placeholder={t("orgs.sl.searchAttendee")}
-          aria-label={t("orgs.sl.searchAttendee")}
-          className="h-10 min-w-0 flex-1 rounded-full border border-white/15 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30 focus:border-white/60 sm:max-w-xs"
+          clearLabel={t("orgs.search.clear")}
+          className="flex-1 basis-56 sm:max-w-xs"
         />
         <Select
           size="sm"
@@ -94,33 +100,38 @@ export function EventAttendees({ eventId }: { eventId: string }) {
           }))}
         />
         {items ? (
-          <span className="text-xs text-white/40">
+          <span className="ml-auto text-[13px] text-ink-2">
             {t("orgs.sl.attendeesCount", { count: total })}
           </span>
         ) : null}
       </div>
       {failed ? (
-        <p className="text-sm text-white/55">{t("orgs.sl.loadError")}</p>
+        <p className="text-sm text-ink-2">{t("orgs.sl.loadError")}</p>
       ) : items === null ? (
-        <ListSkeleton rows={4} />
+        <ListSkeleton bare rows={4} />
       ) : items.length === 0 ? (
-        <p className="text-sm text-white/45">{t("orgs.sl.noAttendees")}</p>
+        <EmptyState
+          compact
+          bare
+          Icon={UsersGroupIcon}
+          title={t("orgs.sl.noAttendees")}
+        />
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-white/10">
+          <ul className="flex flex-col divide-y divide-hairline">
             {items.map((a) => (
               <li
                 key={a.id}
                 className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-semibold text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill-2 text-sm font-semibold text-ink">
                   <UserAvatar id={a.holder.id} image={a.holder.image} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span className="truncate text-sm font-medium text-white">
+                  <span className="truncate text-sm font-medium text-ink">
                     {a.holder.name}
                   </span>
-                  <span className="truncate text-xs text-white/45">
+                  <span className="truncate text-xs text-ink-3">
                     {[
                       a.ticketName,
                       a.releaseName,
@@ -131,13 +142,21 @@ export function EventAttendees({ eventId }: { eventId: string }) {
                   </span>
                 </span>
                 {a.codeLastFour ? (
-                  <span className="font-mono text-xs text-white/40">
+                  <span className="font-mono text-xs text-ink-3">
                     ···· {a.codeLastFour}
                   </span>
                 ) : null}
-                <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70">
+                <Badge
+                  tone={
+                    a.status === "ACTIVE"
+                      ? "positive"
+                      : a.status === "USED"
+                        ? "neutral"
+                        : "warning"
+                  }
+                >
                   {t(`orgs.sl.as.${a.status}`)}
-                </span>
+                </Badge>
               </li>
             ))}
           </ul>
@@ -152,7 +171,7 @@ export function EventAttendees({ eventId }: { eventId: string }) {
           ) : null}
         </>
       )}
-      <p className="mt-4 text-xs text-white/35">{t("orgs.sl.privacy")}</p>
+      <p className="mt-4 text-xs text-ink-3">{t("orgs.sl.privacy")}</p>
     </Card>
   );
 }

@@ -3,10 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Card, pillButton, primaryButton } from "@/components/organizations/ui";
+import {
+  BackLink,
+  Card,
+  pillButton,
+  primaryButton,
+  inputClass,
+  Field,
+} from "@/components/organizations/ui";
 import {
   EDITABLE_TICKET_TYPES,
   END_WITHOUT_VALUE,
@@ -32,7 +38,6 @@ import { Select } from "@/components/organizations/select";
 import { Segmented, SwitchRow } from "@/components/organizations/promoters-ui";
 import { FormSkeleton } from "@/components/organizations/skeletons";
 import { Flash } from "@/components/organizations/flash";
-import { ArrowLeftIcon } from "@/components/icons/solar";
 
 type Rule<T extends string> = { type: T | ""; value: string };
 type ReleaseDraft = {
@@ -44,32 +49,6 @@ type ReleaseDraft = {
   start: Rule<SaleStartType>;
   end: Rule<SaleEndType>;
 };
-
-const input =
-  "w-full rounded-xl bg-white/[0.07] px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50";
-function Field({
-  label,
-  error,
-  hint,
-  children,
-}: {
-  label: string;
-  error?: string | null;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex flex-col gap-2 text-[13px] font-medium text-white/50">
-      {label}
-      {children}
-      {error ? (
-        <span className="text-xs text-red-400">{error}</span>
-      ) : hint ? (
-        <span className="text-xs text-white/35">{hint}</span>
-      ) : null}
-    </label>
-  );
-}
 
 function Check({
   label,
@@ -111,7 +90,7 @@ function RuleEditor<T extends string>({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col gap-2 text-[13px] font-medium text-white/50">
+    <div className="flex flex-col gap-2 text-[13px] font-medium text-ink-2">
       {label}
       <div className="flex gap-2">
         <Select
@@ -131,7 +110,7 @@ function RuleEditor<T extends string>({
         {rule.type && !withoutValue.includes(rule.type) ? (
           <input
             inputMode="numeric"
-            className={`${input} w-24`}
+            className={`${inputClass} !w-24`}
             aria-label={t("orgs.cat.ed.value")}
             value={rule.value}
             disabled={disabled}
@@ -435,7 +414,7 @@ export function TicketTemplateEditor({
   if (loadError) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <p className="text-white/55">{t("orgs.cat.ed.loadError")}</p>
+        <p className="text-ink-2">{t("orgs.cat.ed.loadError")}</p>
         <Link href={base} className={pillButton}>
           {t("orgs.cat.ed.back")}
         </Link>
@@ -449,29 +428,21 @@ export function TicketTemplateEditor({
     <div className={`flex flex-col gap-6 ${onDone ? "" : "max-w-3xl"}`}>
       {onDone ? null : (
         <>
-          <Link
-            href={base}
-            className="inline-flex w-fit items-center gap-1 text-sm text-white/50 transition-colors hover:text-white"
-          >
-            <ArrowLeftIcon aria-hidden className="h-4 w-4" />
-            {t("orgs.cat.ed.back")}
-          </Link>
-          <h1 className="font-display text-4xl font-semibold text-white">
+          <BackLink href={base}>{t("orgs.cat.ed.back")}</BackLink>
+          <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
             {isEdit ? t("orgs.cat.ed.editTitle") : t("orgs.cat.ed.newTitle")}
           </h1>
         </>
       )}
       {isEdit ? (
-        <p className="text-sm text-white/40">
-          {t("orgs.cat.ed.noPropagation")}
-        </p>
+        <p className="text-sm text-ink-3">{t("orgs.cat.ed.noPropagation")}</p>
       ) : null}
 
       <Card>
         <div className="flex flex-col gap-5">
           <Field label={t("orgs.cat.ed.name")} error={errors.name}>
             <input
-              className={input}
+              className={inputClass}
               value={name}
               maxLength={100}
               disabled={disabled}
@@ -508,7 +479,7 @@ export function TicketTemplateEditor({
           </div>
           <Field label={t("orgs.cat.ed.description")}>
             <textarea
-              className={`${input} min-h-20 resize-y`}
+              className={`${inputClass} min-h-20 resize-y`}
               value={description}
               maxLength={500}
               disabled={disabled}
@@ -527,7 +498,7 @@ export function TicketTemplateEditor({
       {type === "RESERVED" ? (
         <Card title={t("orgs.cat.ed.reservedArea")}>
           {areas.length === 0 ? (
-            <p className="text-sm text-white/45">{t("orgs.cat.ed.noAreas")}</p>
+            <p className="text-sm text-ink-3">{t("orgs.cat.ed.noAreas")}</p>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label={t("orgs.cat.ed.reservedArea")} error={errors.area}>
@@ -598,17 +569,17 @@ export function TicketTemplateEditor({
             {releasesOn ? (
               <div className="flex flex-col gap-4">
                 {errors.releases ? (
-                  <p className="text-xs text-red-400">{errors.releases}</p>
+                  <p className="text-xs text-negative">{errors.releases}</p>
                 ) : null}
                 {releases.map((r, i) => (
                   <div
                     key={r.id ?? i}
-                    className="flex flex-col gap-3 rounded-2xl border border-white/10 p-4"
+                    className="flex flex-col gap-3 rounded-inset bg-fill-1 p-4"
                   >
                     <div className="grid gap-3 sm:grid-cols-[1fr_7rem_7rem]">
                       <Field label={t("orgs.cat.ed.releaseName")}>
                         <input
-                          className={input}
+                          className={inputClass}
                           value={r.name}
                           disabled={disabled}
                           onChange={(e) =>
@@ -619,7 +590,7 @@ export function TicketTemplateEditor({
                       <Field label={t("orgs.cat.ed.price")}>
                         <input
                           inputMode="decimal"
-                          className={input}
+                          className={inputClass}
                           value={r.price}
                           disabled={disabled}
                           onChange={(e) =>
@@ -632,7 +603,7 @@ export function TicketTemplateEditor({
                       <Field label={t("orgs.cat.ed.capacity")}>
                         <input
                           inputMode="numeric"
-                          className={input}
+                          className={inputClass}
                           value={r.capacity}
                           disabled={disabled}
                           onChange={(e) =>
@@ -714,7 +685,7 @@ export function TicketTemplateEditor({
                   <Field label={t("orgs.cat.ed.price")} error={errors.price}>
                     <input
                       inputMode="decimal"
-                      className={input}
+                      className={inputClass}
                       value={price}
                       disabled={disabled}
                       onChange={(e) =>
@@ -730,7 +701,7 @@ export function TicketTemplateEditor({
                 >
                   <input
                     inputMode="numeric"
-                    className={input}
+                    className={inputClass}
                     value={capacity}
                     disabled={disabled}
                     onChange={(e) =>
@@ -827,7 +798,7 @@ export function TicketTemplateEditor({
               ))}
               <Field label={t("orgs.cat.opt.benefits")}>
                 <textarea
-                  className={`${input} min-h-20 resize-y`}
+                  className={`${inputClass} min-h-20 resize-y`}
                   value={vip.benefitsSummary}
                   maxLength={300}
                   disabled={disabled}
@@ -850,7 +821,7 @@ export function TicketTemplateEditor({
         >
           <button
             type="button"
-            className={`${primaryButton} ${onDone ? "pointer-events-auto w-full shadow-[0_10px_30px_rgba(0,0,0,0.55)]" : ""}`}
+            className={`${primaryButton} ${onDone ? "pointer-events-auto w-full !h-11 shadow-[0_12px_32px_rgb(0_0_0/0.5)]" : ""}`}
             disabled={saving}
             aria-busy={saving}
             onClick={save}

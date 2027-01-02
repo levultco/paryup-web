@@ -1,13 +1,19 @@
 "use client";
 
+import { CardIcon, HistoryIcon } from "@/components/icons/solar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
 import { Avatar, Group } from "@/components/organizations/promoters-ui";
 import {
-  Notice,
+  SectionTitle,
   pillButton,
   primaryButton,
+  quietDangerButton,
+  inputClass,
+  Badge,
+  EmptyState,
+  LoadError,
 } from "@/components/organizations/ui";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
@@ -76,29 +82,39 @@ function SettlementRow({
   }).format(new Date(s.createdAt));
 
   return (
-    <li className="px-4 py-3.5">
+    <li className="px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 text-sm">
-          <span className="font-medium text-white">{s.promoter.name}</span>
-          <span className="ml-2 text-xs text-white/45">
+          <span className="text-[15px] font-medium text-ink">
+            {s.promoter.name}
+          </span>
+          <span className="ml-2 text-xs text-ink-3">
             {date} · {s.entryCount}
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-white">
+          <span className="text-[15px] font-medium tabular-nums text-ink">
             {money(s.totalAmount, s.currency)}
           </span>
-          <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70">
+          <Badge
+            tone={
+              s.status === "PAID"
+                ? "positive"
+                : s.status === "VOIDED"
+                  ? "negative"
+                  : "warning"
+            }
+          >
             {t(`orgs.earn.st.${s.status}`)}
-          </span>
+          </Badge>
         </div>
       </div>
       {s.status === "DRAFT" || s.status === "CLOSED" ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           {mode ? (
             <>
               <input
-                className="h-10 w-64 rounded-full border border-white/15 bg-black px-3 text-sm text-white outline-none focus:border-white/60"
+                className={`${inputClass} !min-h-10 !w-64 !py-2 !text-sm`}
                 placeholder={
                   mode === "pay" ? t("orgs.earn.method") : t("orgs.earn.reason")
                 }
@@ -137,7 +153,7 @@ function SettlementRow({
               {s.status === "DRAFT" ? (
                 <button
                   type="button"
-                  className={primaryButton}
+                  className={pillButton}
                   disabled={busy}
                   onClick={() => onAction(s, "close", {})}
                 >
@@ -146,7 +162,7 @@ function SettlementRow({
               ) : (
                 <button
                   type="button"
-                  className={primaryButton}
+                  className={pillButton}
                   disabled={busy}
                   onClick={() => setMode("pay")}
                 >
@@ -156,7 +172,7 @@ function SettlementRow({
               {s.status === "DRAFT" ? (
                 <button
                   type="button"
-                  className={pillButton}
+                  className={quietDangerButton}
                   disabled={busy}
                   onClick={() => setMode("void")}
                 >
@@ -293,8 +309,8 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
 
   const stat = (label: string, value: string) => (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[12px] text-white/40">{label}</span>
-      <span className="text-[15px] font-medium tabular-nums text-white/90">
+      <span className="text-[13px] leading-5 text-ink-2">{label}</span>
+      <span className="text-[15px] font-medium tabular-nums text-ink">
         {value}
       </span>
     </div>
@@ -302,17 +318,22 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
 
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <h2 className="px-4 text-[13px] font-medium uppercase tracking-[0.04em] text-white/40">
-          {t("orgs.earn.title")}
-        </h2>
+      <section className="min-w-0">
+        <SectionTitle>{t("orgs.earn.title")}</SectionTitle>
         <Flash message={message} />
         {failed ? (
-          <Notice tone="error">{t("orgs.pr.loadError")}</Notice>
+          <LoadError>{t("orgs.pr.loadError")}</LoadError>
         ) : entries === null ? (
           <EarningsSkeleton count={2} />
         ) : rows.length === 0 ? (
-          <p className="px-4 text-sm text-white/50">{t("orgs.earn.empty")}</p>
+          <div className="rounded-card bg-surface p-5 shadow-card">
+            <EmptyState
+              compact
+              bare
+              Icon={CardIcon}
+              title={t("orgs.earn.empty")}
+            />
+          </div>
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2">
             {rows.map((r) => {
@@ -320,17 +341,17 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
               return (
                 <li
                   key={r.key}
-                  className="flex flex-col gap-5 rounded-[28px] bg-raised p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]"
+                  className="flex flex-col gap-5 rounded-card bg-surface p-5 shadow-card"
                 >
                   <div className="flex items-center gap-3">
                     <Avatar id={r.promoterId} size={36} />
-                    <span className="min-w-0 flex-1 truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
                       {r.name}
                     </span>
                     {canSettle && b && b.unsettled > 0 ? (
                       <button
                         type="button"
-                        className={`${primaryButton} active:scale-[0.97] transition-transform duration-100`}
+                        className={pillButton}
                         disabled={busy}
                         onClick={() => settle(r)}
                       >
@@ -339,14 +360,14 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
                     ) : null}
                   </div>
                   <div>
-                    <p className="text-[12px] text-white/40">
+                    <p className="text-[13px] leading-5 text-ink-2">
                       {t("orgs.earn.earned")}
                     </p>
-                    <p className="text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-white">
+                    <p className="font-display mt-1 text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
                       {money(r.earned, r.currency)}
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/[0.07] pt-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-hairline pt-4 sm:grid-cols-3">
                     {stat(t("orgs.earn.sales"), String(r.sales))}
                     {stat(t("orgs.earn.sold"), money(r.sold, r.currency))}
                     {b ? (
@@ -377,9 +398,18 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
       {canSettle ? (
         <section>
           <Group title={t("orgs.earn.settlements")}>
-            {settlements.length === 0 ? (
-              <li className="px-4 py-4 text-sm text-white/50">
-                {t("orgs.earn.noSettlements")}
+            {entries === null ? (
+              <li className="p-5">
+                <span className="skeleton block h-10 w-full rounded-field" />
+              </li>
+            ) : settlements.length === 0 ? (
+              <li className="p-5">
+                <EmptyState
+                  compact
+                  bare
+                  Icon={HistoryIcon}
+                  title={t("orgs.earn.noSettlements")}
+                />
               </li>
             ) : (
               settlements.map((s) => (
@@ -393,7 +423,7 @@ export function PromotersEarnings({ refreshKey }: { refreshKey: number }) {
               ))
             )}
           </Group>
-          <p className="mt-3 px-4 text-xs text-white/40">
+          <p className="mt-3 px-1 text-[13px] leading-5 text-ink-3">
             {t("orgs.earn.note")}
           </p>
         </section>

@@ -11,14 +11,20 @@ import { SalesChart } from "@/components/organizations/SalesChart";
 import { EventChangeDialog } from "@/components/organizations/refund-dialogs";
 import { StatusBadge } from "@/components/organizations/EventsList";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Notice, pillButton } from "@/components/organizations/ui";
+import {
+  BackLink,
+  pillButton,
+  quietButton,
+  Notice,
+  EmptyState,
+} from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import type { EventStatus } from "@/lib/events-admin";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
-import { EventCardsSkeleton } from "@/components/organizations/skeletons";
-import { ArrowLeftIcon } from "@/components/icons/solar";
+import { PenIcon } from "@/components/icons/solar";
+import { EventDetailSkeleton } from "@/components/organizations/skeletons";
 
 type EventSummary = {
   name?: string;
@@ -65,19 +71,13 @@ export function EventDetail({ eventId }: { eventId: string }) {
   if (failed) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <Link
-          href={base}
-          className="inline-flex items-center gap-1 text-sm text-white/55 hover:text-white"
-        >
-          <ArrowLeftIcon aria-hidden className="h-4 w-4" />
-          {t("orgs.ed.back")}
-        </Link>
-        <p className="text-white/55">{t("orgs.ev.err.notFound")}</p>
+        <BackLink href={base}>{t("orgs.ed.back")}</BackLink>
+        <p className="text-ink-2">{t("orgs.ev.err.notFound")}</p>
       </div>
     );
   }
   if (!event) {
-    return <EventCardsSkeleton rows={1} />;
+    return <EventDetailSkeleton />;
   }
 
   const published = event.status !== "DRAFT";
@@ -95,16 +95,10 @@ export function EventDetail({ eventId }: { eventId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href={base}
-        className="inline-flex w-fit items-center gap-1 text-sm text-white/55 transition-colors hover:text-white"
-      >
-        <ArrowLeftIcon aria-hidden className="h-4 w-4" />
-        {t("orgs.ed.back")}
-      </Link>
+      <BackLink href={base}>{t("orgs.ed.back")}</BackLink>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <span className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white/10">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-5">
+        <span className="h-28 w-[90px] shrink-0 overflow-hidden rounded-inset bg-fill-2 shadow-card">
           {event.coverImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -114,11 +108,12 @@ export function EventDetail({ eventId }: { eventId: string }) {
             />
           ) : null}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="font-display truncate text-4xl font-semibold text-white">
+        <div className="flex min-w-0 flex-1 basis-56 flex-col items-start gap-2">
+          <StatusBadge status={event.status} />
+          <h1 className="font-display line-clamp-2 text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[34px]">
             {event.name}
           </h1>
-          <p className="truncate text-sm text-white/45">
+          <p className="text-[15px] leading-6 text-ink-2">
             {[
               event.date ? dateFormat.format(new Date(event.date)) : null,
               event.location || t("orgs.venue.pending"),
@@ -127,22 +122,23 @@ export function EventDetail({ eventId }: { eventId: string }) {
               .join(" · ")}
           </p>
         </div>
-        <StatusBadge status={event.status} />
-        {canDeclareChange ? (
-          <button
-            type="button"
-            className={pillButton}
-            onClick={() => setChangeOpen(true)}
-          >
-            {t("orgs.rf.change.button")}
-          </button>
-        ) : null}
-        {!fourvenues ? (
-          <Link href={`${base}/${eventId}/settings`} className={pillButton}>
-            {t("orgs.ev.viewSettings")}
-          </Link>
-        ) : null}
-      </div>
+        <div className="flex flex-wrap gap-2">
+          {canDeclareChange ? (
+            <button
+              type="button"
+              className={quietButton}
+              onClick={() => setChangeOpen(true)}
+            >
+              {t("orgs.rf.change.button")}
+            </button>
+          ) : null}
+          {!fourvenues ? (
+            <Link href={`${base}/${eventId}/settings`} className={pillButton}>
+              {t("orgs.ev.viewSettings")}
+            </Link>
+          ) : null}
+        </div>
+      </header>
 
       {notified !== null ? (
         <Notice tone="success">
@@ -163,9 +159,7 @@ export function EventDetail({ eventId }: { eventId: string }) {
       ) : null}
 
       {!published ? (
-        <p className="rounded-3xl border border-dashed border-white/15 p-8 text-center text-white/55">
-          {t("orgs.ev.draftStats")}
-        </p>
+        <EmptyState Icon={PenIcon} title={t("orgs.ev.draftStats")} />
       ) : null}
       {fourvenues && published ? (
         <FourvenuesEventStats eventId={eventId} />
@@ -175,7 +169,7 @@ export function EventDetail({ eventId }: { eventId: string }) {
       !showAccess &&
       !showSales &&
       !showAttendees ? (
-        <p className="text-white/55">{t("orgs.ev.noStatsAccess")}</p>
+        <p className="text-ink-2">{t("orgs.ev.noStatsAccess")}</p>
       ) : null}
 
       {!fourvenues && showSales ? <SalesChart eventId={eventId} /> : null}

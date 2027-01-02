@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Card } from "@/components/organizations/ui";
+import {
+  CalendarDateIcon,
+  TicketIcon,
+  UsersGroupIcon,
+} from "@/components/icons/solar";
+import { Card, Metrics, EmptyState } from "@/components/organizations/ui";
 import { StatsSkeleton } from "@/components/organizations/skeletons";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale, type MessageKey } from "@/lib/i18n";
@@ -41,17 +46,6 @@ type Activity = {
   }[];
 };
 
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-white/10 p-4">
-      <p className="text-xs text-white/45">{label}</p>
-      <p className="font-display mt-1 text-2xl font-semibold text-white">
-        {value}
-      </p>
-    </div>
-  );
-}
-
 const BOOKING_KEY: Record<string, MessageKey> = {
   pending: "orgs.fv.b.pending",
   accepted: "orgs.fv.b.accepted",
@@ -83,7 +77,7 @@ export function FourvenuesEventStats({ eventId }: { eventId: string }) {
     };
   }, [slug, eventId]);
 
-  if (failed) return <p className="text-white/55">{t("orgs.fv.error")}</p>;
+  if (failed) return <p className="text-ink-2">{t("orgs.fv.error")}</p>;
   if (!sales && !activity) return <StatsSkeleton />;
 
   const currency = sales?.currency ?? "EUR";
@@ -102,54 +96,65 @@ export function FourvenuesEventStats({ eventId }: { eventId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {sales ? (
-          <>
-            <Tile label={t("orgs.fv.sold")} value={String(sales.totals.sold)} />
-            <Tile
-              label={t("orgs.fv.available")}
-              value={String(sales.totals.available)}
-            />
-          </>
-        ) : null}
-        {activity ? (
-          <>
-            <Tile
-              label={t("orgs.fv.lists")}
-              value={`${activity.lists.length} · ${guests} ${t("orgs.fv.people")}`}
-            />
-            <Tile
-              label={t("orgs.fv.bookings")}
-              value={String(activity.bookings.length)}
-            />
-          </>
-        ) : null}
-      </div>
+      <Metrics
+        items={[
+          ...(sales
+            ? [
+                {
+                  label: t("orgs.fv.sold"),
+                  value: String(sales.totals.sold),
+                },
+                {
+                  label: t("orgs.fv.available"),
+                  value: String(sales.totals.available),
+                },
+              ]
+            : []),
+          ...(activity
+            ? [
+                {
+                  label: t("orgs.fv.lists"),
+                  value: String(activity.lists.length),
+                  hint: `${guests} ${t("orgs.fv.people")}`,
+                },
+                {
+                  label: t("orgs.fv.bookings"),
+                  value: String(activity.bookings.length),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {sales ? (
         <Card title={t("orgs.fv.rates")}>
-          <p className="-mt-3 mb-4 text-xs text-white/40">
+          <p className="-mt-3 mb-4 text-[13px] leading-5 text-ink-3">
             {t("orgs.fv.ratesHint")}
             {sales.live ? "" : ` ${t("orgs.fv.stale")}`}
           </p>
           {sales.rates.length === 0 ? (
-            <p className="text-white/55">{t("orgs.fv.noRates")}</p>
+            <EmptyState
+              compact
+              bare
+              Icon={TicketIcon}
+              title={t("orgs.fv.noRates")}
+            />
           ) : (
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-hairline">
               {sales.rates.map((r) => (
                 <li
                   key={r.id}
                   className="flex items-center justify-between gap-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-white">{r.name}</p>
-                    <p className="text-xs text-white/45">
+                    <p className="truncate font-medium text-ink">{r.name}</p>
+                    <p className="text-xs text-ink-3">
                       {t(`orgs.fv.state.${r.state}` as MessageKey)} ·{" "}
                       {money(r.price)}
                     </p>
                   </div>
-                  <p className="text-right text-sm text-white/70">
-                    <span className="font-semibold text-white">
+                  <p className="text-right text-sm text-ink-2">
+                    <span className="font-semibold text-ink">
                       {r.sold ?? 0}
                     </span>{" "}
                     {t("orgs.fv.sold").toLowerCase()}
@@ -165,24 +170,29 @@ export function FourvenuesEventStats({ eventId }: { eventId: string }) {
       {activity ? (
         <Card title={t("orgs.fv.attendees")}>
           {activity.lists.length === 0 ? (
-            <p className="text-white/55">{t("orgs.fv.noAttendees")}</p>
+            <EmptyState
+              compact
+              bare
+              Icon={UsersGroupIcon}
+              title={t("orgs.fv.noAttendees")}
+            />
           ) : (
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-hairline">
               {activity.lists.map((l) => (
                 <li
                   key={l.id}
                   className="flex items-center justify-between gap-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-white">
+                    <p className="truncate font-medium text-ink">
                       {l.fullName}
                     </p>
-                    <p className="text-xs text-white/45">
+                    <p className="text-xs text-ink-3">
                       {l.partySize} {t("orgs.fv.people")} ·{" "}
                       {date.format(new Date(l.createdAt))}
                     </p>
                   </div>
-                  <span className="text-xs text-white/60">
+                  <span className="text-xs text-ink-2">
                     {l.fvEntered ? t("orgs.fv.entered") : t("orgs.fv.signedUp")}
                   </span>
                 </li>
@@ -195,24 +205,29 @@ export function FourvenuesEventStats({ eventId }: { eventId: string }) {
       {activity ? (
         <Card title={t("orgs.fv.bookingsTitle")}>
           {activity.bookings.length === 0 ? (
-            <p className="text-white/55">{t("orgs.fv.noBookings")}</p>
+            <EmptyState
+              compact
+              bare
+              Icon={CalendarDateIcon}
+              title={t("orgs.fv.noBookings")}
+            />
           ) : (
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-hairline">
               {activity.bookings.map((b) => (
                 <li
                   key={b.id}
                   className="flex items-center justify-between gap-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-white">
+                    <p className="truncate font-medium text-ink">
                       {b.fullName}
                     </p>
-                    <p className="text-xs text-white/45">
+                    <p className="text-xs text-ink-3">
                       {b.quantity} {t("orgs.fv.people")} · {b.zoneSlug} ·{" "}
                       {date.format(new Date(b.createdAt))}
                     </p>
                   </div>
-                  <span className="text-xs text-white/60">
+                  <span className="text-xs text-ink-2">
                     {t(
                       BOOKING_KEY[(b.fvStatus ?? "").toLowerCase()] ??
                         "orgs.fv.b.review",

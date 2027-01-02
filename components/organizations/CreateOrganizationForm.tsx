@@ -89,13 +89,13 @@ export function CreateOrganizationForm({
 
   const slugMessage =
     slugState === "checking"
-      ? { text: t("orgs.form.checking"), tone: "text-white/45" }
+      ? { text: t("orgs.form.checking"), tone: "text-ink-3" }
       : slugState === "available"
-        ? { text: t("orgs.form.available"), tone: "text-emerald-400" }
+        ? { text: t("orgs.form.available"), tone: "text-positive" }
         : slugState === "taken"
-          ? { text: t("orgs.form.taken"), tone: "text-red-400" }
+          ? { text: t("orgs.form.taken"), tone: "text-negative" }
           : slugState === "invalid"
-            ? { text: t("orgs.form.invalidSlug"), tone: "text-red-400" }
+            ? { text: t("orgs.form.invalidSlug"), tone: "text-negative" }
             : slug
               ? null
               : null;
@@ -107,10 +107,10 @@ export function CreateOrganizationForm({
       className="flex w-full max-w-md flex-col gap-6"
     >
       <div>
-        <h1 className="font-display text-3xl font-semibold text-white">
+        <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
           {t("orgs.form.title")}
         </h1>
-        <p className="mt-2 text-white/55">{t("orgs.form.subtitle")}</p>
+        <p className="mt-2 text-ink-2">{t("orgs.form.subtitle")}</p>
       </div>
 
       <FloatingInput
@@ -121,7 +121,7 @@ export function CreateOrganizationForm({
         autoComplete="organization"
         autoFocus
         onChange={(e) => onName(e.target.value)}
-        labelClassName="bg-black"
+        labelClassName="bg-canvas"
       />
 
       <div>
@@ -137,10 +137,10 @@ export function CreateOrganizationForm({
             setSlugTouched(true);
             setSlug(e.target.value);
           }}
-          labelClassName="bg-black"
+          labelClassName="bg-canvas"
         />
         <p
-          className={`mt-2 px-2 text-xs ${slugMessage?.tone ?? "text-white/45"}`}
+          className={`mt-2 px-2 text-xs ${slugMessage?.tone ?? "text-ink-3"}`}
           aria-live="polite"
         >
           {slugMessage?.text ??

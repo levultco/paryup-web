@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AddIcon, ArrowDownIcon } from "@/components/icons/solar";
+import { AddIcon, SpeakerIcon, ArrowDownIcon } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
 import { PromotersEarnings } from "@/components/organizations/PromotersEarnings";
@@ -15,12 +15,7 @@ import {
 } from "@/components/organizations/promoters-ui";
 import { Select } from "@/components/organizations/select";
 import { MorphingButton } from "@/components/watermelon/morphing-button";
-import {
-  Notice,
-  PageHeader,
-  pillButton,
-  primaryButton,
-} from "@/components/organizations/ui";
+import { PageHeader, pillButton, primaryButton, quietDangerButton, inputClass, EmptyState, LoadError } from "@/components/organizations/ui";
 import { orgFetch } from "@/lib/org-api";
 import type { ManagedEventsPage } from "@/lib/events-admin";
 import type { OrgMember } from "@/lib/organizations";
@@ -61,9 +56,6 @@ type Assignment = {
 };
 type Flash = { tone: "success" | "error"; text: string } | null;
 
-const field =
-  "h-11 rounded-xl bg-white/[0.07] px-3.5 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] disabled:opacity-40";
-const press = "active:scale-[0.97] transition-transform duration-100";
 
 function plain(n: number) {
   return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ",");
@@ -135,7 +127,7 @@ function AssignmentRow({
     label: string,
   ) => (
     <div className="flex items-center justify-between gap-4 py-2.5">
-      <span className="text-[15px] text-white/85">{label}</span>
+      <span className="text-[15px] text-ink">{label}</span>
       <Switch
         label={label}
         checked={a[key]}
@@ -153,18 +145,18 @@ function AssignmentRow({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]"
+        className="flex w-full items-center gap-3.5 px-5 py-3.5 text-left transition-colors hover:bg-fill-1 active:bg-fill-2"
       >
         <Avatar id={a.promoter.id} image={a.promoter.image} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
+          <span className="truncate text-[15px] font-medium text-ink">
             {a.promoter.name}
           </span>
-          <span className="mt-0.5 truncate text-[13px] text-white/50">
+          <span className="mt-0.5 truncate text-[13px] text-ink-2">
             {revoked ? t("orgs.pr.st.REVOKED") : summary}
           </span>
         </span>
-        <span className="flex items-center gap-2 text-[13px] text-white/55">
+        <span className="flex items-center gap-2 text-[13px] text-ink-2">
           <StatusDot status={a.status} />
           <span className="hidden sm:inline">
             {t(`orgs.pr.st.${a.status}`)}
@@ -172,19 +164,19 @@ function AssignmentRow({
         </span>
         <ArrowDownIcon
           aria-hidden
-          className={`h-4 w-4 shrink-0 text-white/35 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-ink-3 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
         />
       </button>
 
       <Disclosure open={open}>
-        <div className="flex flex-col gap-5 px-4 pb-5 pt-1">
+        <div className="flex flex-col gap-6 px-5 pb-6 pt-2">
           {!revoked ? (
             <>
               <div>
-                <h3 className="mb-1 text-[13px] font-medium uppercase tracking-[0.04em] text-white/40">
+                <h3 className="mb-1 text-[13px] font-medium text-ink-2">
                   {t("orgs.pr.permissions")}
                 </h3>
-                <div className="divide-y divide-white/[0.07]">
+                <div className="divide-y divide-hairline">
                   {perm("canAddGuestsManually", t("orgs.pr.permGuests"))}
                   {perm("canDistributeReserved", t("orgs.pr.permReserved"))}
                   {perm("canViewGuestContact", t("orgs.pr.permContact"))}
@@ -192,7 +184,7 @@ function AssignmentRow({
               </div>
 
               <div>
-                <h3 className="mb-2 text-[13px] font-medium uppercase tracking-[0.04em] text-white/40">
+                <h3 className="mb-2 text-[13px] font-medium text-ink-2">
                   {t("orgs.pr.commission")}
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
@@ -209,7 +201,7 @@ function AssignmentRow({
                   />
                   {basis !== "NONE" ? (
                     <input
-                      className={`${field} w-28 tabular-nums`}
+                      className={`${inputClass} !w-28 tabular-nums`}
                       inputMode="decimal"
                       value={value}
                       placeholder={
@@ -222,7 +214,7 @@ function AssignmentRow({
                   ) : null}
                   <button
                     type="button"
-                    className={`${primaryButton} ${press}`}
+                    className={pillButton}
                     disabled={busy}
                     onClick={saveRule}
                   >
@@ -234,7 +226,7 @@ function AssignmentRow({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className={`${pillButton} ${press}`}
+                  className={pillButton}
                   disabled={busy}
                   onClick={() =>
                     run(base, {
@@ -251,7 +243,7 @@ function AssignmentRow({
                 </button>
                 <button
                   type="button"
-                  className={`inline-flex h-10 items-center rounded-full px-4 text-sm text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-40 ${press}`}
+                  className={quietDangerButton}
                   disabled={busy}
                   onClick={() =>
                     confirmRevoke
@@ -356,10 +348,10 @@ export function PromotersView() {
             label={t("orgs.pr.new")}
             title={t("orgs.pr.new")}
             closeLabel={t("orgs.pr.close")}
-            buttonClassName={`${primaryButton} ${press}`}
+            buttonClassName={primaryButton}
           >
             {promoters.length === 0 && items ? (
-              <p className="text-sm text-white/50">
+              <p className="text-sm text-ink-2">
                 {t("orgs.pr.noPromoters")}
               </p>
             ) : (
@@ -386,7 +378,7 @@ export function PromotersView() {
                 />
                 <button
                   type="button"
-                  className={`${primaryButton} w-full ${press}`}
+                  className={`${primaryButton} w-full`}
                   disabled={!promoterId || !eventId || creating}
                   onClick={create}
                 >
@@ -400,8 +392,7 @@ export function PromotersView() {
 
       <Flash message={message} />
 
-      <div className="overflow-x-auto">
-        <Segmented
+      <Segmented
           label={t("orgs.pr.title")}
           value={filter}
           onChange={setFilter}
@@ -412,14 +403,17 @@ export function PromotersView() {
             { value: "REVOKED", label: t("orgs.pr.fPlural.REVOKED") },
           ]}
         />
-      </div>
 
       {loadError ? (
-        <Notice tone="error">{t("orgs.pr.loadError")}</Notice>
+        <LoadError>{t("orgs.pr.loadError")}</LoadError>
       ) : items === null ? (
         <ListSkeleton rows={3} />
       ) : groups.length === 0 ? (
-        <p className="px-1 text-sm text-white/50">{t("orgs.pr.empty")}</p>
+        <EmptyState
+          Icon={SpeakerIcon}
+          title={t("orgs.pr.empty")}
+          text={t("orgs.pr.emptyText")}
+        />
       ) : (
         groups.map(([id, g]) => (
           <Group key={id} title={g.name}>

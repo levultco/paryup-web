@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/backend";
 import { LOCALE_COOKIE, normalizeLocale } from "@/lib/i18n";
-import { backstageHostFor, isBackstageHost } from "@/lib/backstage-host";
+import { backstageHostFor, isBackstageHost, mainHostFor } from "@/lib/backstage-host";
 
 // Solo desarrollo: en local el navegador no comparte cookies entre localhost y
 // backstage.localhost, así que la sesión se traspasa una vez. En producción la comparte
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const token = url.searchParams.get("token");
     if (!token) {
       // Sin cookie en este host: la pide a localhost, que sí la tiene.
-      const main = host.replace(/^backstage\./i, "");
+      const main = mainHostFor(host);
       return NextResponse.redirect(
         `${url.protocol}//${main}/api/session/handoff?next=${encodeURIComponent(next)}`,
       );

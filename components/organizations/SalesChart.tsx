@@ -5,6 +5,7 @@ import type { PointerEvent } from "react";
 import { playSound } from "@/lib/sounds";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
+import { Segmented } from "@/components/organizations/promoters-ui";
 import { Card } from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
@@ -22,7 +23,7 @@ type Range = "7" | "30" | "all";
 
 const W = 640;
 const H = 220;
-const ACCENT = "oklch(0.85 0.17 160)";
+const ACCENT = "var(--bs-accent)";
 
 /** Curva suave entre puntos (misma técnica de bezier que el componente de referencia). */
 function smooth(pts: ReadonlyArray<readonly [number, number]>) {
@@ -34,43 +35,6 @@ function smooth(pts: ReadonlyArray<readonly [number, number]>) {
       return `C ${m.toFixed(1)} ${py.toFixed(1)}, ${m.toFixed(1)} ${y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}`;
     })
     .join(" ");
-}
-
-function Pills<T extends string>({
-  value,
-  options,
-  label,
-  onChange,
-}: {
-  value: T;
-  options: { id: T; label: string }[];
-  label: string;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="inline-flex rounded-full border border-white/10 p-0.5"
-    >
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={o.id === value}
-          onClick={() => onChange(o.id)}
-          className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-            o.id === value
-              ? "bg-white text-black"
-              : "text-white/55 hover:text-white"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 /** Evolución de las ventas: acumulado diario de entradas o ingresos. */
@@ -128,7 +92,7 @@ export function SalesChart({ eventId }: { eventId: string }) {
 
   let body;
   if (failed) {
-    body = <p className="text-white/55">{t("orgs.sl.loadError")}</p>;
+    body = <p className="text-ink-2">{t("orgs.sl.loadError")}</p>;
   } else if (!days) {
     body = <ChartSkeleton />;
   } else {
@@ -157,14 +121,14 @@ export function SalesChart({ eventId }: { eventId: string }) {
       <>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs text-white/45">
+            <p className="text-[13px] text-ink-2">
               {hover !== null ? label(point.date) : t("orgs.sl.chart.total")}
             </p>
-            <p className="font-display mt-1 text-3xl font-semibold text-white">
+            <p className="font-display mt-1 text-[36px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
               {show(values[idx])}
             </p>
           </div>
-          <p className="text-xs text-white/45">
+          <p className="text-xs text-ink-3">
             {t("orgs.sl.chart.day", {
               value: show(metric === "tickets" ? point.tickets : point.amount),
             })}
@@ -187,7 +151,7 @@ export function SalesChart({ eventId }: { eventId: string }) {
           >
             <defs>
               <linearGradient id={`${uid}-f`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor={ACCENT} stopOpacity={0.28} />
+                <stop offset="0" stopColor={ACCENT} stopOpacity={0.22} />
                 <stop offset="1" stopColor={ACCENT} stopOpacity={0} />
               </linearGradient>
             </defs>
@@ -200,7 +164,7 @@ export function SalesChart({ eventId }: { eventId: string }) {
                 y2={H * f}
                 vectorEffect="non-scaling-stroke"
                 strokeDasharray="1 5"
-                stroke="rgba(255,255,255,0.12)"
+                stroke="var(--bs-hairline-strong)"
               />
             ))}
             <path
@@ -221,12 +185,12 @@ export function SalesChart({ eventId }: { eventId: string }) {
           </svg>
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-white/20"
+            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-fill-3"
             style={{ left, opacity: hover !== null ? 1 : 0 }}
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#0f0f0f]"
+            className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface"
             style={{
               left,
               top: `${(pts[idx][1] / H) * 100}%`,
@@ -235,44 +199,46 @@ export function SalesChart({ eventId }: { eventId: string }) {
           />
         </div>
         <div
-          className="mt-2 flex justify-between text-xs text-white/40"
+          className="mt-2 flex justify-between text-xs text-ink-3"
           aria-hidden
         >
           <span>{label(series[0].date)}</span>
           <span>{label(series[series.length - 1].date)}</span>
         </div>
         {days?.length === 0 ? (
-          <p className="mt-3 text-sm text-white/45">
-            {t("orgs.sl.chart.empty")}
-          </p>
+          <p className="mt-3 text-sm text-ink-3">{t("orgs.sl.chart.empty")}</p>
         ) : null}
       </>
     );
   }
 
   return (
-    <Card title={t("orgs.sl.chart.title")}>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Pills
-          label={t("orgs.sl.chart.metric")}
-          value={metric}
-          onChange={setMetric}
-          options={[
-            { id: "tickets", label: t("orgs.sl.chart.tickets") },
-            { id: "amount", label: t("orgs.sl.chart.revenue") },
-          ]}
-        />
-        <Pills
-          label={t("orgs.sl.chart.range")}
-          value={range}
-          onChange={setRange}
-          options={[
-            { id: "7", label: "7d" },
-            { id: "30", label: "30d" },
-            { id: "all", label: t("orgs.sl.chart.all") },
-          ]}
-        />
-      </div>
+    <Card
+      title={t("orgs.sl.chart.title")}
+      action={
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <Segmented
+            label={t("orgs.sl.chart.metric")}
+            value={metric}
+            onChange={setMetric}
+            options={[
+              { value: "tickets", label: t("orgs.sl.chart.tickets") },
+              { value: "amount", label: t("orgs.sl.chart.revenue") },
+            ]}
+          />
+          <Segmented
+            label={t("orgs.sl.chart.range")}
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: "7", label: "7d" },
+              { value: "30", label: "30d" },
+              { value: "all", label: t("orgs.sl.chart.all") },
+            ]}
+          />
+        </div>
+      }
+    >
       {body}
     </Card>
   );

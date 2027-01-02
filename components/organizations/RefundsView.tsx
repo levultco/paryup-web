@@ -18,9 +18,9 @@ export function RefundsView() {
     [slug],
   );
   if (!can(ORG_PERMISSIONS.refundsView))
-    return <p className="text-white/55">{t("orgs.ev.err.forbidden")}</p>;
+    return <p className="text-ink-2">{t("orgs.ev.err.forbidden")}</p>;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-7">
       <PageHeader title={t("orgs.nav.refunds")} subtitle={t("orgs.rf.subtitle")} />
       <RefundPolicyCard call={call} canManage={can(ORG_PERMISSIONS.refundsManage)} />
       <RefundsPanel call={call} canManage={can(ORG_PERMISSIONS.refundsManage)} />

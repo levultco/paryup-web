@@ -8,30 +8,32 @@ import {
 } from "@/components/organizations/AddressSearch";
 import type { Loc } from "@/components/organizations/VenueAddress";
 import { Dialog } from "@/components/organizations/promoters-ui";
-import { pillButton, primaryButton } from "@/components/organizations/ui";
+import {
+  pillButton,
+  primaryButton,
+  inputClass,
+  SearchField,
+} from "@/components/organizations/ui";
 import { orgFetch } from "@/lib/org-api";
 
 type Venue = { id: string; name: string; address: string };
 type Row = { key: string; name: string; address: string; pick: () => void };
 
-const input =
-  "w-full rounded-xl bg-white/[0.07] px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20 disabled:opacity-50";
-
 function Rows({ rows, disabled }: { rows: Row[]; disabled: boolean }) {
   return (
-    <ul className="divide-y divide-white/[0.07] overflow-hidden rounded-2xl bg-white/[0.05]">
+    <ul className="divide-y divide-hairline overflow-hidden rounded-inset bg-fill-1">
       {rows.map((r) => (
         <li key={r.key}>
           <button
             type="button"
             disabled={disabled}
             onClick={r.pick}
-            className="block w-full px-4 py-3 text-left transition-colors hover:bg-white/[0.07] focus-visible:bg-white/[0.07] focus-visible:outline-none disabled:opacity-50"
+            className="block w-full px-4 py-3 text-left transition-colors hover:bg-fill-2 focus-visible:bg-fill-2 focus-visible:outline-none disabled:opacity-50"
           >
-            <span className="block text-[15px] font-medium text-white">
+            <span className="block text-[15px] font-medium text-ink">
               {r.name}
             </span>
-            <span className="mt-0.5 block text-[13px] text-white/50">
+            <span className="mt-0.5 block text-[13px] text-ink-2">
               {r.address}
             </span>
           </button>
@@ -159,7 +161,7 @@ function PickerBody({
   });
 
   const errorLine = (
-    <p aria-live="polite" className="text-[13px] text-red-400 empty:hidden">
+    <p aria-live="polite" className="text-[13px] text-negative empty:hidden">
       {error}
     </p>
   );
@@ -167,7 +169,7 @@ function PickerBody({
   if (similar) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-white/60">{t("orgs.venue.similar")}</p>
+        <p className="text-sm text-ink-2">{t("orgs.venue.similar")}</p>
         <Rows rows={similar.map(venueRow)} disabled={busy} />
         {errorLine}
         <div className="flex flex-wrap gap-2">
@@ -201,28 +203,26 @@ function PickerBody({
           saveNew(false);
         }}
       >
-        <label className="flex flex-col gap-2 text-sm text-white/55">
+        <label className="flex flex-col gap-2 text-[13px] font-medium text-ink-2">
           {t("orgs.venue.name")}
           <input
-            className={input}
+            className={inputClass}
             value={name}
             maxLength={120}
             autoFocus
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm text-white/55">
+        <label className="flex flex-col gap-2 text-[13px] font-medium text-ink-2">
           {t("orgs.venue.address")}
           <AddressSearch
-            className={input}
+            className={inputClass}
             placeholder={t("orgs.pf.addressPlaceholder")}
             initialValue={place?.address}
             onType={() => setPlace(null)}
             onPick={setPlace}
           />
-          <span className="text-xs text-white/40">
-            {t("orgs.ed.errAddress")}
-          </span>
+          <span className="text-xs text-ink-3">{t("orgs.ed.errAddress")}</span>
         </label>
         {errorLine}
         <div className="mt-auto flex flex-wrap gap-2">
@@ -260,22 +260,20 @@ function PickerBody({
 
   return (
     <div className="flex min-h-[22rem] flex-col gap-4">
-      <input
-        type="search"
-        className={input}
+      <SearchField
         value={query}
-        maxLength={120}
-        aria-label={t("orgs.venue.search")}
+        onChange={setQuery}
         placeholder={t("orgs.venue.search")}
+        clearLabel={t("orgs.search.clear")}
+        maxLength={120}
         autoFocus
-        onChange={(e) => setQuery(e.target.value)}
       />
       {!searching && rows.length > 0 ? (
-        <p className="text-[13px] text-white/45">{t("orgs.venue.used")}</p>
+        <p className="text-[13px] text-ink-3">{t("orgs.venue.used")}</p>
       ) : null}
       {rows.length > 0 ? <Rows rows={rows} disabled={busy} /> : null}
       {empty || (!searching && used?.length === 0) ? (
-        <p className="text-sm text-white/55">
+        <p className="text-sm text-ink-2">
           {t(empty ? "orgs.venue.none" : "orgs.venue.start")}
         </p>
       ) : null}

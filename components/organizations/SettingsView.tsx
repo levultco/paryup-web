@@ -1,7 +1,6 @@
 "use client";
 
-import { SealCheck } from "@/components/profile/VerifiedBadge";
-import { CheckIcon, CopyIcon, LockIcon } from "@/components/icons/solar";
+import { CheckCircleIcon, CheckIcon, ChevronRightIcon, CopyIcon, LockIcon } from "@/components/icons/solar";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
@@ -10,8 +9,8 @@ import { useOrg } from "@/components/organizations/OrgShell";
 import { useOrganizations } from "@/components/organizations/useOrganizations";
 import { FourvenuesCard } from "@/components/organizations/FourvenuesCard";
 import { PaymentsCard } from "@/components/organizations/PaymentsCard";
-import { Group } from "@/components/organizations/promoters-ui";
-import { PageHeader, pillButton } from "@/components/organizations/ui";
+import { Group, Segmented } from "@/components/organizations/promoters-ui";
+import { PageHeader, pillButton, iconButton, Badge } from "@/components/organizations/ui";
 import { intlLocale } from "@/lib/i18n";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
 import { notify } from "@/lib/toast";
@@ -26,44 +25,18 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3.5">
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3.5">
       <span className="flex flex-col">
-        <span className="text-[15px] text-white/90">{label}</span>
+        <span className="text-[15px] text-ink">{label}</span>
         {note ? (
-          <span className="mt-0.5 flex items-center gap-1 text-xs text-white/40">
+          <span className="mt-0.5 flex items-center gap-1 text-xs text-ink-3">
             <LockIcon aria-hidden className="h-3 w-3" />
             {note}
           </span>
         ) : null}
       </span>
-      <span className="min-w-0 text-[15px] text-white/60">{children}</span>
+      <span className="min-w-0 text-[15px] text-ink-2">{children}</span>
     </li>
-  );
-}
-
-function Chip({
-  tone = "neutral",
-  children,
-}: {
-  tone?: "neutral" | "green";
-  children: React.ReactNode;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-3 text-xs font-semibold ${
-        tone === "green"
-          ? "bg-[#30d158]/15 text-[#30d158]"
-          : "bg-white/10 text-white/70"
-      }`}
-    >
-      {tone === "green" ? (
-        <span
-          aria-hidden
-          className="h-1.5 w-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]"
-        />
-      ) : null}
-      {children}
-    </span>
   );
 }
 
@@ -167,20 +140,20 @@ function SubscriptionSection() {
     <div className="flex flex-col gap-3">
       <Group title="Suscripción">
         <Row label="Plan Backstage">
-          <span className="text-sm text-white/70">{PLAN_LABEL[status]}</span>
+          <span className="text-sm text-ink-2">{PLAN_LABEL[status]}</span>
         </Row>
         {price ? (
           <Row label="Precio">
-            <span className="text-sm text-white/70">{price}</span>
+            <span className="text-sm text-ink-2">{price}</span>
           </Row>
         ) : null}
         {status === "TRIAL" && ends && days !== null ? (
           <>
             <Row label="Días de prueba restantes">
-              <span className="text-sm text-white/70">{days}</span>
+              <span className="text-sm text-ink-2">{days}</span>
             </Row>
             <Row label="Fin de la prueba">
-              <span className="text-sm text-white/70">{fmtDate(ends)}</span>
+              <span className="text-sm text-ink-2">{fmtDate(ends)}</span>
             </Row>
           </>
         ) : null}
@@ -193,36 +166,36 @@ function SubscriptionSection() {
                 : undefined
             }
           >
-            <span className="text-sm text-white/70">{fmtDate(billing.nextBillingAt)}</span>
+            <span className="text-sm text-ink-2">{fmtDate(billing.nextBillingAt)}</span>
           </Row>
         ) : null}
         {billing?.hasSubscription && !billing.hasPaymentMethod ? (
-          <li className="px-4 py-3.5 text-[13px] text-[#ffd60a]">
+          <li className="px-5 py-3.5 text-[13px] text-warning">
             No hay un método de pago configurado: la suscripción no se renovará
             sola.
           </li>
         ) : null}
         {billing?.cancelAtPeriodEnd ? (
-          <li className="px-4 py-3.5 text-[13px] text-white/50">
+          <li className="px-5 py-3.5 text-[13px] text-ink-2">
             La suscripción está cancelada y no se renovará.
           </li>
         ) : null}
         {status === "LIMITED" ? (
-          <li className="px-4 py-3.5 text-[13px] text-white/50">
+          <li className="px-5 py-3.5 text-[13px] text-ink-2">
             No se pudo cobrar la suscripción: no puedes crear eventos nuevos ni
             usar promotores hasta actualizar el método de pago.
           </li>
         ) : null}
         {billing?.canManage ? (
-          <li className="flex flex-wrap items-center gap-3 px-4 py-4">
+          <li className="flex flex-wrap items-center gap-3 px-5 py-4">
             <button type="button" className={pillButton} disabled={busy} onClick={manage}>
               Gestionar suscripción
             </button>
-            <span className="text-xs text-white/40">
+            <span className="text-xs text-ink-3">
               Método de pago, facturas y cancelación en Stripe.
             </span>
             {error ? (
-              <span className="w-full text-sm text-red-400">
+              <span className="w-full text-sm text-negative">
                 No se pudo abrir la gestión de la suscripción.
               </span>
             ) : null}
@@ -240,33 +213,34 @@ function RolesSection() {
     <div className="flex flex-col gap-3">
       <Group title="Roles y permisos">
         <Row label="Tu rol">
-          <Chip>{t(`orgs.role.${role}`)}</Chip>
+          <Badge>{t(`orgs.role.${role}`)}</Badge>
         </Row>
         <li>
           <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 text-[15px] text-white/90 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-[15px] text-ink [&::-webkit-details-marker]:hidden">
               Ver mis permisos
-              <span
+              <ChevronRightIcon
                 aria-hidden
-                className="text-white/40 transition-transform duration-150 group-open:rotate-90"
-              >
-                ›
-              </span>
+                className="h-4 w-4 text-ink-3 transition-transform duration-200 group-open:rotate-90"
+              />
             </summary>
-            <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+            <ul className="divide-y divide-hairline border-t border-hairline">
               {CAPABILITIES.map((c) => {
                 const allowed = can(c.permission);
                 return (
-                  <li key={c.key} className="flex items-center gap-3.5 px-4 py-3">
+                  <li key={c.key} className="flex items-center gap-3.5 px-5 py-3">
                     {allowed ? (
-                      <SealCheck className="h-5 w-5 shrink-0" />
+                      <CheckCircleIcon
+                        aria-hidden
+                        className="h-5 w-5 shrink-0 text-positive"
+                      />
                     ) : (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-white/35">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-fill-2 text-ink-3">
                         <LockIcon aria-hidden className="h-3 w-3" />
                       </span>
                     )}
                     <span
-                      className={`text-[14px] ${allowed ? "text-white/90" : "text-white/40"}`}
+                      className={`text-[14px] ${allowed ? "text-ink" : "text-ink-3"}`}
                     >
                       {t(`orgs.st.can.${c.key}`)}
                     </span>
@@ -325,39 +299,32 @@ export function SettingsView() {
     <div className="flex flex-col gap-7">
       <PageHeader title={t("orgs.st.title")} subtitle={t("orgs.st.subtitle")} />
 
-      <section className="flex flex-col items-center gap-4 rounded-[28px] bg-raised px-6 py-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] sm:flex-row sm:text-left">
+      <section className="flex flex-col items-center gap-5 rounded-card bg-surface p-6 text-center shadow-card sm:flex-row sm:text-left">
         <OrgAvatar org={org} size={72} />
         <div className="flex min-w-0 flex-col items-center gap-1 sm:items-start">
-          <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-white">
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">
             <OrgName org={org} />
           </h2>
-          <p className="text-sm text-white/50">@{org.slug}</p>
+          <p className="text-sm text-ink-2">@{org.slug}</p>
           <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
-            <Chip tone="green">{t("orgs.st.active")}</Chip>
-            {!org.isVerified ? <Chip>{t("orgs.st.notVerified")}</Chip> : null}
-            <Chip>{t(`orgs.role.${role}`)}</Chip>
+            <Badge tone="positive" dot>
+              {t("orgs.st.active")}
+            </Badge>
+            {!org.isVerified ? <Badge>{t("orgs.st.notVerified")}</Badge> : null}
+            <Badge>{t(`orgs.role.${role}`)}</Badge>
           </div>
         </div>
       </section>
 
-      <div role="tablist" aria-label="Secciones de ajustes" className="flex flex-wrap gap-2">
-        {sections.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={section === id}
-            onClick={() => setSection(id)}
-            className={`h-10 rounded-full px-4 text-sm font-medium transition-[background-color,color,transform] duration-100 active:scale-[0.97] ${
-              section === id
-                ? "bg-[#f4efe6] text-[#1b1916]"
-                : "bg-white/[0.07] text-white/70 hover:bg-white/[0.13] hover:text-white"
-            }`}
-          >
-            {SECTION_LABEL[id]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={t("orgs.st.sections")}
+        value={section}
+        onChange={setSection}
+        options={sections.map((id) => ({
+          value: id,
+          label: SECTION_LABEL[id],
+        }))}
+      />
 
       {section === "identity" ? (
       <div>
@@ -376,17 +343,17 @@ export function SettingsView() {
           {showInternalId ? (
             <Row label={t("orgs.st.internalId")}>
               <span className="flex items-center gap-2">
-                <code className="truncate font-mono text-xs text-white/50">
+                <code className="truncate font-mono text-xs text-ink-2">
                   {org.id}
                 </code>
                 <button
                   type="button"
                   onClick={copy}
                   aria-label={t("orgs.st.copy")}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.1] text-white/80 transition-[background-color,transform] duration-100 hover:bg-white/[0.18] hover:text-white active:scale-90"
+                  className={`${iconButton} !h-8 !w-8`}
                 >
                   {copied ? (
-                    <CheckIcon aria-hidden className="h-4 w-4 text-[#30d158]" />
+                    <CheckIcon aria-hidden className="h-4 w-4 text-positive" />
                   ) : (
                     <CopyIcon aria-hidden className="h-4 w-4" />
                   )}
@@ -395,7 +362,7 @@ export function SettingsView() {
             </Row>
           ) : null}
         </Group>
-        <p className="mt-3 px-4 text-xs text-white/40">
+        <p className="mt-3 px-1 text-[13px] leading-5 text-ink-3">
           {t("orgs.pf.verifiedNote")}
         </p>
       </div>
@@ -406,7 +373,7 @@ export function SettingsView() {
       {section === "payments" ? (
         <>
           {pendingFourvenues ? (
-            <p className="rounded-[20px] bg-white/[0.06] px-5 py-3 text-sm text-white/60">
+            <p className="rounded-inset bg-fill-1 px-5 py-3 text-sm text-ink-2">
               Tienes una solicitud de Fourvenues pendiente. Los pagos de Stripe
               solo se usan para las ventas nativas de ParyUp; no hacen falta
               para las ventas gestionadas por Fourvenues.

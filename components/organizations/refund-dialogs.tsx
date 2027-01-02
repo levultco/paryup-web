@@ -6,12 +6,7 @@ import { useI18n } from "@/components/i18n/LocaleProvider";
 import { Dialog, SwitchRow } from "@/components/organizations/promoters-ui";
 import { Select } from "@/components/organizations/select";
 import { ListSkeleton } from "@/components/organizations/skeletons";
-import {
-  dangerButton,
-  Notice,
-  pillButton,
-  primaryButton,
-} from "@/components/organizations/ui";
+import { pillButton, primaryButton, dangerButton, inputClass, Notice } from "@/components/organizations/ui";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
 import {
@@ -24,9 +19,6 @@ import {
   selectedRefundAmount,
 } from "@/lib/refunds";
 import { formatMoney } from "@/lib/sales";
-
-const field =
-  "w-full rounded-2xl bg-white/[0.07] px-4 py-3 text-[15px] text-white outline-none ring-1 ring-white/10 transition-shadow placeholder:text-white/35 focus:ring-white/40";
 
 export function NoteField({
   label,
@@ -42,10 +34,10 @@ export function NoteField({
   maxLength?: number;
 }) {
   return (
-    <label className="flex flex-col gap-2 text-sm text-white/70">
+    <label className="flex flex-col gap-2 text-[13px] font-medium text-ink-2">
       {label}
       <textarea
-        className={`${field} min-h-24 resize-y`}
+        className={`${inputClass} min-h-24 resize-y`}
         value={value}
         placeholder={placeholder}
         maxLength={maxLength}
@@ -58,8 +50,8 @@ export function NoteField({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 text-sm">
-      <dt className="text-white/50">{label}</dt>
-      <dd className="tabular-nums text-white">{value}</dd>
+      <dt className="text-ink-2">{label}</dt>
+      <dd className="tabular-nums text-ink">{value}</dd>
     </div>
   );
 }
@@ -136,7 +128,7 @@ function OrderRefundForm({
     return error ? (
       <Notice tone="error">{error}</Notice>
     ) : (
-      <ListSkeleton rows={2} avatar={false} />
+      <ListSkeleton bare rows={2} avatar={false} />
     );
 
   const withFee = reason !== "PERSONAL" || includeFee;
@@ -175,10 +167,10 @@ function OrderRefundForm({
   return (
     <div className="flex flex-col gap-5">
       {!available ? (
-        <p className="text-sm text-white/55">{t("orgs.rf.order.none")}</p>
+        <p className="text-sm text-ink-2">{t("orgs.rf.order.none")}</p>
       ) : (
         <>
-          <ul className="divide-y divide-white/[0.07] overflow-hidden rounded-2xl bg-white/[0.04]">
+          <ul className="divide-y divide-hairline overflow-hidden rounded-inset bg-fill-1">
             {options.tickets.map((ticket) => {
               const checked = selected.includes(ticket.id);
               return (
@@ -195,18 +187,18 @@ function OrderRefundForm({
                           : [...prev, ticket.id],
                       )
                     }
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-fill-1 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span
                       aria-hidden
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${checked ? "bg-[#f4efe6] text-[#1b1916]" : "ring-1 ring-white/30"}`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${checked ? "bg-accent text-white" : "ring-1 ring-hairline-strong"}`}
                     >
                       {checked ? <CheckIcon className="h-3 w-3" /> : null}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-white">
+                    <span className="min-w-0 flex-1 truncate text-sm text-ink">
                       {ticket.name}
                       {ticket.status !== "ACTIVE" || !ticket.refundable ? (
-                        <span className="text-white/45">
+                        <span className="text-ink-3">
                           {" · "}
                           {t(
                             ticket.refundable || ticket.status !== "ACTIVE"
@@ -216,7 +208,7 @@ function OrderRefundForm({
                         </span>
                       ) : null}
                     </span>
-                    <span className="text-sm tabular-nums text-white/70">
+                    <span className="text-sm tabular-nums text-ink-2">
                       {money(ticket.ticketAmount)}
                     </span>
                   </button>
@@ -247,7 +239,7 @@ function OrderRefundForm({
             value={note}
             onChange={setNote}
           />
-          <p className="text-sm text-white/50">{t("orgs.rf.order.warning")}</p>
+          <p className="text-sm text-ink-2">{t("orgs.rf.order.warning")}</p>
         </>
       )}
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -341,7 +333,7 @@ function CancelEventForm({
     return error ? (
       <Notice tone="error">{error}</Notice>
     ) : (
-      <ListSkeleton rows={2} avatar={false} />
+      <ListSkeleton bare rows={2} avatar={false} />
     );
 
   const money = (cents: number) => formatMoney(cents, preview.currency, loc);
@@ -363,14 +355,14 @@ function CancelEventForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-white/60">
+      <p className="text-sm text-ink-2">
         {t(
           preview.amount > 0
             ? "orgs.rf.cancel.intro"
             : "orgs.rf.cancel.introFree",
         )}
       </p>
-      <dl className="flex flex-col gap-2.5 rounded-2xl bg-white/[0.04] p-4">
+      <dl className="flex flex-col gap-2.5 rounded-inset bg-fill-1 p-4">
         {preview.amount > 0 ? (
           <>
             <Row
@@ -399,7 +391,7 @@ function CancelEventForm({
         />
       </dl>
       {preview.amount > 0 ? (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-ink-2">
           {t("orgs.rf.cancel.balance", {
             amount: money(preview.ticketAmount),
           })}
@@ -468,7 +460,7 @@ export function EventChangeDialog({
   return (
     <Dialog open={open} onClose={onClose} title={t("orgs.rf.change.title")}>
       <div className="flex flex-col gap-5">
-        <p className="text-sm text-white/60">{t("orgs.rf.change.intro")}</p>
+        <p className="text-sm text-ink-2">{t("orgs.rf.change.intro")}</p>
         <NoteField
           label={t("orgs.rf.change.label")}
           placeholder={t("orgs.rf.change.placeholder")}

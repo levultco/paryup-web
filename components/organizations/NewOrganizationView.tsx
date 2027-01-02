@@ -10,13 +10,12 @@ import {
   CreateOrganizationForm,
   type OrgDraft,
 } from "@/components/organizations/CreateOrganizationForm";
-import { mainSiteUrl } from "@/lib/site-urls";
 import type { PendingActivation } from "@/lib/organizations";
 import { useOrganizations } from "@/components/organizations/useOrganizations";
 import { FormSkeleton } from "@/components/organizations/skeletons";
 
 const pillClass =
-  "inline-flex h-10 w-fit items-center gap-1.5 rounded-full bg-white/10 pl-3 pr-4 text-sm font-medium text-white ring-1 ring-white/10 transition-[background-color,transform] duration-100 hover:bg-white/15 active:scale-95";
+  "inline-flex h-10 w-fit items-center gap-1.5 rounded-full bg-fill-2 pl-3 pr-4 text-sm font-medium text-ink ring-1 ring-hairline transition-[background-color,transform] duration-100 hover:bg-fill-3 active:scale-95";
 
 function BackPill({ href, onClick }: { href?: string; onClick?: () => void }) {
   const { t } = useI18n();
@@ -51,13 +50,14 @@ export function NewOrganizationView() {
     if (state.status === "unauthenticated") {
       router.replace("/login?next=/new");
     } else if (denied) {
-      window.location.replace(mainSiteUrl("/"));
+      // El inicio del panel decide: su organización, el selector o la landing si no tiene acceso.
+      router.replace("/");
     }
   }, [state.status, denied, router]);
 
   if (state.status === "error") {
     return (
-      <p className="px-6 py-40 text-center text-muted">{t("orgs.loadError")}</p>
+      <p className="px-6 py-40 text-center text-ink-2">{t("orgs.loadError")}</p>
     );
   }
   if (state.status !== "ready" || denied) {
@@ -101,7 +101,7 @@ export function NewOrganizationView() {
         <BackPill href="/?all=1" />
       )}
       {limitReached ? (
-        <p className="rounded-3xl bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] p-6 text-white/70">
+        <p className="rounded-card bg-surface shadow-card p-6 text-ink-2">
           {t("orgs.limitReached", {
             owned: state.ownedOrganizations,
             max: state.maxOrganizations,
@@ -110,10 +110,10 @@ export function NewOrganizationView() {
       ) : pending.length > 1 && !activation ? (
         <div className="flex flex-col gap-6">
           <div>
-            <h1 className="font-display text-3xl font-semibold text-white">
+            <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
               {t("orgs.form.title")}
             </h1>
-            <p className="mt-2 text-white/55">{t("orgs.form.choose")}</p>
+            <p className="mt-2 text-ink-2">{t("orgs.form.choose")}</p>
           </div>
           <ul className="flex flex-col gap-3">
             {pending.map((p) => (
@@ -121,12 +121,12 @@ export function NewOrganizationView() {
                 <button
                   type="button"
                   onClick={() => setChosen(p)}
-                  className="w-full rounded-3xl bg-raised p-5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-[background-color,transform] duration-100 hover:bg-white/[0.1] active:scale-[0.99]"
+                  className="w-full rounded-card bg-surface p-5 text-left shadow-card transition-[background-color,transform] duration-100 hover:bg-fill-2 active:scale-[0.99]"
                 >
-                  <span className="block text-[15px] font-medium text-white">
+                  <span className="block text-[15px] font-medium text-ink">
                     {p.venue}
                   </span>
-                  <span className="mt-0.5 block text-sm text-white/50">
+                  <span className="mt-0.5 block text-sm text-ink-2">
                     {p.type ? t(`orgs.type.${p.type}`) : p.city}
                   </span>
                 </button>

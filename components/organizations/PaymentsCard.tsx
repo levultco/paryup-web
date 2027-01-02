@@ -9,7 +9,7 @@ import {
   ShieldCheckIcon,
 } from "@/components/icons/solar";
 import { Group } from "@/components/organizations/promoters-ui";
-import { primaryButton } from "@/components/organizations/ui";
+import { primaryButton, iconButton } from "@/components/organizations/ui";
 import { Sk } from "@/components/organizations/skeletons";
 
 type Status = {
@@ -79,14 +79,14 @@ export function PaymentsCard() {
   return (
     <div>
       <Group title={t("orgs.st.payments")}>
-        <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
+        <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-5">
           <span
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-field ${
               !status
-                ? "bg-white/[0.08] text-white/60"
+                ? "bg-fill-2 text-ink-2"
                 : ready
-                  ? "bg-[#30d158]/15 text-[#30d158]"
-                  : "bg-[#ffd60a]/15 text-[#ffd60a]"
+                  ? "bg-positive-soft text-positive"
+                  : "bg-warning-soft text-warning"
             }`}
           >
             {ready ? (
@@ -98,17 +98,17 @@ export function PaymentsCard() {
           <span className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
             {status ? (
               <>
-                <span className="text-[16px] font-semibold tracking-[-0.01em] text-white">
+                <span className="text-[15px] font-semibold text-ink">
                   {ready
                     ? t("orgs.st.paymentsReady")
                     : t("orgs.st.paymentsPending")}
                 </span>
-                <span className="text-[13px] text-white/50">
+                <span className="text-[13px] text-ink-2">
                   {t("orgs.st.paymentsText")}
                 </span>
               </>
             ) : error ? (
-              <span className="text-[15px] text-red-400">
+              <span className="text-[15px] text-negative">
                 {t("orgs.st.paymentsError")}
               </span>
             ) : (
@@ -134,7 +134,7 @@ export function PaymentsCard() {
                 type="button"
                 aria-label={t("orgs.st.refreshStatus")}
                 title={t("orgs.st.refreshStatus")}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2e2e2e] text-white transition-[background-color,transform] duration-100 hover:bg-[#3a3a3a] active:scale-90 disabled:opacity-40"
+                className={iconButton}
                 disabled={busy}
                 onClick={refresh}
               >
@@ -148,7 +148,7 @@ export function PaymentsCard() {
         </li>
       </Group>
       {status && !ready ? (
-        <p className="mt-3 px-4 text-xs text-white/40">
+        <p className="mt-3 px-1 text-[13px] leading-5 text-ink-3">
           {t("orgs.st.paymentsHint")}
         </p>
       ) : null}

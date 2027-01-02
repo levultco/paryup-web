@@ -134,10 +134,10 @@ export function CreateOrganizationPhotos({
   return (
     <div className="flex w-full flex-col gap-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold text-white">
+        <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
           {t("orgs.photos.title")}
         </h1>
-        <p className="mt-2 text-white/55">{t("orgs.photos.subtitle")}</p>
+        <p className="mt-2 text-ink-2">{t("orgs.photos.subtitle")}</p>
       </div>
 
       <div>
@@ -157,20 +157,20 @@ export function CreateOrganizationPhotos({
             circle
             src={logo?.url}
             title={t("orgs.img.logo")}
-            className="-mt-10 h-20 w-20 shrink-0 border-4 border-black bg-black"
+            className="-mt-10 h-20 w-20 shrink-0 border-4 border-canvas bg-canvas"
             onFile={(file) => pick("logo", file)}
           />
-          <p className="font-display mt-3 text-xl font-semibold text-white">
+          <p className="font-display mt-3 text-xl font-semibold text-ink">
             {name}
           </p>
-          <p className="text-sm text-white/60">@{slug}</p>
+          <p className="text-sm text-ink-2">@{slug}</p>
         </div>
       </div>
 
       {error ? (
         <p
           role="alert"
-          className="rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          className="rounded-inset bg-negative-soft px-4 py-3 text-sm text-negative"
         >
           {error}
         </p>
@@ -193,8 +193,8 @@ export function CreateOrganizationPhotos({
           disabled={saving}
           className={`h-12 rounded-full text-[15px] font-medium transition-[background-color,transform] duration-100 active:scale-[0.97] disabled:opacity-50 ${
             hasImage
-              ? "text-white/60 hover:text-white"
-              : "bg-white/10 text-white hover:bg-white/15"
+              ? "text-ink-2 hover:text-ink"
+              : "bg-fill-2 text-ink hover:bg-fill-3"
           }`}
         >
           {saving && !hasImage ? t("orgs.form.submitting") : t("orgs.photos.skip")}

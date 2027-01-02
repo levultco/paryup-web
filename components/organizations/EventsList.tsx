@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  CalendarIcon,
+  CalendarAddIcon,
   ChevronRightIcon,
-  MapPointIcon,
+  MagnifierIcon,
   TicketIcon,
 } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
@@ -14,37 +14,37 @@ import {
   PageHeader,
   pillButton,
   primaryButton,
+  SearchField,
+  type BadgeTone,
+  Badge,
+  EmptyState,
+  LoadError,
 } from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { syncStateLabel } from "@/lib/external-events";
 import { intlLocale } from "@/lib/i18n";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
 import type { EventStatus, ManagedEventsPage } from "@/lib/events-admin";
+import { Group, Segmented } from "@/components/organizations/promoters-ui";
 import { Select } from "@/components/organizations/select";
 import { EventCardsSkeleton } from "@/components/organizations/skeletons";
 
 const LIMIT = 20;
 type Timeframe = "upcoming" | "past" | "all";
 
-const STATUS_TONE: Record<EventStatus, string> = {
-  PUBLISHED: "bg-[#30d158]/15 text-[#30d158]",
-  DRAFT: "bg-[#ffd60a]/15 text-[#ffd60a]",
-  CANCELLED: "bg-[#ff453a]/15 text-[#ff453a]",
-  COMPLETED: "bg-white/10 text-white/55",
+const STATUS_TONE: Record<EventStatus, BadgeTone> = {
+  PUBLISHED: "positive",
+  DRAFT: "warning",
+  CANCELLED: "negative",
+  COMPLETED: "neutral",
 };
 
 export function StatusBadge({ status }: { status: EventStatus }) {
   const { t } = useI18n();
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-3 text-xs font-semibold ${STATUS_TONE[status]}`}
-    >
-      <span
-        aria-hidden
-        className="h-1.5 w-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]"
-      />
+    <Badge tone={STATUS_TONE[status]} dot>
       {t(`orgs.ev.status.${status}`)}
-    </span>
+    </Badge>
   );
 }
 
@@ -99,7 +99,6 @@ export function EventsList() {
 
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: DISCOVERY_TZ,
-    weekday: "long",
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -109,8 +108,20 @@ export function EventsList() {
   });
   const monthFormat = new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: DISCOVERY_TZ,
-    month: "short",
+    month: "long",
+    year: "numeric",
   });
+  const weekdayFormat = new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: DISCOVERY_TZ,
+    weekday: "short",
+  });
+  const months: { label: string; items: ManagedEventsPage["items"] }[] = [];
+  for (const event of data?.items ?? []) {
+    const label = monthFormat.format(new Date(event.date));
+    const last = months[months.length - 1];
+    if (last?.label === label) last.items.push(event);
+    else months.push({ label, items: [event] });
+  }
   const filtered = !!(status || query || timeframe !== "all");
   const from = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0;
   const to = data ? Math.min(data.total, data.page * data.limit) : 0;
@@ -122,7 +133,7 @@ export function EventsList() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-7">
       <PageHeader
         title={t("orgs.ev.title")}
         subtitle={t("orgs.ev.subtitle", { name: org.name })}
@@ -136,27 +147,15 @@ export function EventsList() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div
-          role="tablist"
-          className="flex rounded-full border border-white/15 p-1"
-        >
-          {(["upcoming", "past", "all"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={timeframe === value}
-              onClick={() => changeTimeframe(value)}
-              className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
-                timeframe === value
-                  ? "bg-white text-black"
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              {t(`orgs.ev.tf.${value}`)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t("orgs.ev.title")}
+          value={timeframe}
+          onChange={changeTimeframe}
+          options={(["upcoming", "past", "all"] as const).map((value) => ({
+            value,
+            label: t(`orgs.ev.tf.${value}`),
+          }))}
+        />
         <Select
           size="sm"
           value={status}
@@ -173,169 +172,191 @@ export function EventsList() {
             })),
           ]}
         />
-        <input
-          type="search"
+        <SearchField
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           placeholder={t("orgs.ev.search")}
-          aria-label={t("orgs.ev.search")}
-          className="h-10 min-w-0 flex-1 rounded-full border border-white/15 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30 focus:border-white/60 sm:max-w-xs"
+          clearLabel={t("orgs.search.clear")}
+          className="order-first w-full sm:order-none sm:ml-auto sm:w-72"
         />
       </div>
 
       {failed ? (
-        <p className="rounded-3xl bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] p-6 text-center text-white/55">
-          {t("orgs.ev.loadError")}
-        </p>
+        <LoadError>{t("orgs.ev.loadError")}</LoadError>
       ) : !data ? (
-        <EventCardsSkeleton rows={3} />
+        <EventCardsSkeleton rows={4} />
       ) : data.items.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center">
-          <CalendarIcon className="h-8 w-8 text-white/40" />
-          <p className="font-display mt-4 text-2xl font-semibold text-white">
-            {filtered && data.total === 0 && (query || status)
-              ? t("orgs.ev.noResults")
-              : t("orgs.ev.empty")}
-          </p>
-          {!(query || status) ? (
-            <p className="mt-2 max-w-sm text-white/55">
-              {t(
-                capabilities.channelPending
-                  ? "orgs.fv.notice.noEvents"
-                  : capabilities.channelHome
-                    ? "orgs.fv.notice.noEventsLinked"
-                    : "orgs.ev.emptyText",
-              )}
-            </p>
-          ) : null}
-          {canCreate && !(query || status) ? (
-            <Link href={`${base}/new`} className={`${primaryButton} mt-6`}>
-              {t("orgs.ev.create")}
-            </Link>
-          ) : null}
-        </div>
+        query || status ? (
+          <EmptyState
+            Icon={MagnifierIcon}
+            title={
+              filtered && data.total === 0
+                ? t("orgs.ev.noResults")
+                : t("orgs.ev.empty")
+            }
+            text={t("orgs.ev.noResultsText")}
+          />
+        ) : (
+          <EmptyState
+            Icon={CalendarAddIcon}
+            title={t("orgs.ev.empty")}
+            text={t(
+              capabilities.channelPending
+                ? "orgs.fv.notice.noEvents"
+                : capabilities.channelHome
+                  ? "orgs.fv.notice.noEventsLinked"
+                  : "orgs.ev.emptyText",
+            )}
+            action={
+              canCreate ? (
+                <Link href={`${base}/new`} className={primaryButton}>
+                  {t("orgs.ev.create")}
+                </Link>
+              ) : undefined
+            }
+          />
+        )
       ) : (
         <>
-          <ul className="flex flex-col gap-3">
-            {data.items.map((event) => {
-              const when = new Date(event.date);
-              const faded =
-                event.status === "CANCELLED" || event.status === "COMPLETED";
-              return (
-                <li key={event.id}>
-                  <Link
-                    href={`${base}/${event.id}`}
-                    className="group flex items-center gap-4 rounded-[28px] bg-raised p-3 pr-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,var(--bg-raised),white_7%)] active:scale-[0.99] sm:gap-5"
-                  >
-                    <span
-                      className={`relative h-[84px] w-[84px] shrink-0 overflow-hidden rounded-2xl bg-white/10 sm:h-24 sm:w-24 ${faded ? "opacity-60 saturate-50" : ""}`}
+          {months.map((month) => (
+            <Group
+              key={month.label}
+              title={month.label.charAt(0).toUpperCase() + month.label.slice(1)}
+            >
+              {month.items.map((event) => {
+                const when = new Date(event.date);
+                const faded =
+                  event.status === "CANCELLED" || event.status === "COMPLETED";
+                const extras = (
+                  <>
+                    {event.minAge ? (
+                      <Badge>
+                        {t("orgs.ev.minAgeChip", { age: event.minAge })}
+                      </Badge>
+                    ) : null}
+                    {!event.isPublic ? (
+                      <Badge>{t("orgs.ev.private")}</Badge>
+                    ) : null}
+                    {event.source === "FOURVENUES" && event.externalRef ? (
+                      <Badge
+                        tone={
+                          event.externalRef.syncState === "ACTIVE"
+                            ? "neutral"
+                            : event.externalRef.syncState === "MISSING"
+                              ? "warning"
+                              : "negative"
+                        }
+                      >
+                        {syncStateLabel(event.externalRef.syncState, locale)}
+                      </Badge>
+                    ) : null}
+                  </>
+                );
+                const ticketsLabel =
+                  event.ticketsCount === 1
+                    ? t("orgs.ev.ticketsOne")
+                    : t("orgs.ev.ticketsCount", { count: event.ticketsCount });
+                return (
+                  <li key={event.id}>
+                    <Link
+                      href={`${base}/${event.id}`}
+                      className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors duration-150 hover:bg-fill-1 active:bg-fill-2 sm:gap-5 sm:px-5"
                     >
-                      {event.coverImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={event.coverImage}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : null}
-                      <span className="absolute left-1.5 top-1.5 flex min-w-9 flex-col items-center rounded-lg bg-black/55 px-1.5 py-1 leading-none backdrop-blur-md">
-                        <span className="text-[9px] font-semibold uppercase tracking-wider text-white/70">
-                          {monthFormat.format(when).replace(".", "")}
+                      <span className="flex w-9 shrink-0 flex-col items-center leading-none">
+                        <span className="text-xs text-ink-3">
+                          {weekdayFormat.format(when).replace(".", "")}
                         </span>
-                        <span className="mt-0.5 text-[15px] font-semibold tabular-nums text-white">
+                        <span className="font-display mt-1.5 text-[22px] font-semibold tracking-[-0.03em] tabular-nums text-ink">
                           {dayFormat.format(when)}
                         </span>
                       </span>
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate text-[17px] font-semibold tracking-[-0.015em] text-white">
-                        {event.name}
-                      </span>
-                      <span className="truncate text-sm text-white/60">
-                        {dateFormat.format(when)}
-                      </span>
-                      <span className="flex items-center gap-1 truncate text-[13px] text-white/40">
-                        <MapPointIcon
-                          aria-hidden
-                          className="h-3.5 w-3.5 shrink-0"
-                        />
-                        <span className="truncate">
-                          {event.location || t("orgs.venue.pending")}
-                        </span>
-                      </span>
-                      {event.minAge || !event.isPublic ? (
-                        <span className="mt-1 flex gap-1.5">
-                          {event.minAge ? (
-                            <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-white/60">
-                              {t("orgs.ev.minAgeChip", { age: event.minAge })}
-                            </span>
-                          ) : null}
-                          {!event.isPublic ? (
-                            <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] text-white/60">
-                              {t("orgs.ev.private")}
-                            </span>
-                          ) : null}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-2">
-                      <StatusBadge status={event.status} />
-                      {event.source === "FOURVENUES" && event.externalRef ? (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] ${
-                            event.externalRef.syncState === "ACTIVE"
-                              ? "bg-white/[0.08] text-white/60"
-                              : event.externalRef.syncState === "MISSING"
-                                ? "bg-amber-400/15 text-amber-200"
-                                : "bg-red-500/15 text-red-300"
-                          }`}
-                        >
-                          {syncStateLabel(event.externalRef.syncState, locale)}
-                        </span>
-                      ) : null}
                       <span
-                        title={
-                          event.ticketsCount === 1
-                            ? t("orgs.ev.ticketsOne")
-                            : t("orgs.ev.ticketsCount", {
-                                count: event.ticketsCount,
-                              })
-                        }
-                        className="inline-flex items-center gap-1.5 text-[13px] tabular-nums text-white/50"
+                        className={`h-14 w-14 shrink-0 overflow-hidden rounded-field bg-fill-2 sm:h-16 sm:w-16 ${faded ? "opacity-60 saturate-50" : ""}`}
                       >
-                        <TicketIcon aria-hidden className="h-3.5 w-3.5" />
+                        {event.coverImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={event.coverImage}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : null}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="line-clamp-2 text-base font-semibold leading-5 tracking-[-0.01em] text-ink sm:line-clamp-1">
+                          {event.name}
+                        </span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-2">
+                          <span className="shrink-0 tabular-nums">
+                            {dateFormat.format(when)}
+                          </span>
+                          <span aria-hidden className="text-ink-3">
+                            ·
+                          </span>
+                          <span className="truncate">
+                            {event.location || t("orgs.venue.pending")}
+                          </span>
+                        </span>
+                        <span className="mt-1 flex flex-wrap gap-1.5 empty:hidden md:hidden">
+                          <span className="contents sm:hidden">
+                            <StatusBadge status={event.status} />
+                            <Badge>
+                              <TicketIcon aria-hidden className="h-3.5 w-3.5" />
+                              <span aria-hidden>{event.ticketsCount}</span>
+                              <span className="sr-only">{ticketsLabel}</span>
+                            </Badge>
+                          </span>
+                          {extras}
+                        </span>
+                      </span>
+                      <span className="hidden items-center justify-end gap-2 md:flex">
+                        {extras}
+                      </span>
+                      <span
+                        title={ticketsLabel}
+                        className="hidden w-12 items-center justify-end gap-1.5 text-[13px] tabular-nums text-ink-2 sm:flex"
+                      >
+                        <TicketIcon
+                          aria-hidden
+                          className="h-4 w-4 text-ink-3"
+                        />
                         {event.ticketsCount}
                       </span>
-                    </span>
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="hidden h-4 w-4 shrink-0 text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-white/45">
+                      <span className="hidden w-[104px] justify-end sm:flex">
+                        <StatusBadge status={event.status} />
+                      </span>
+                      <ChevronRightIcon
+                        aria-hidden
+                        className="hidden h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </Group>
+          ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-3">
             <span>{t("orgs.ev.range", { from, to, total: data.total })}</span>
-            <span className="flex gap-2">
-              <button
-                type="button"
-                className={pillButton}
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                {t("orgs.ev.prev")}
-              </button>
-              <button
-                type="button"
-                className={pillButton}
-                disabled={page >= pages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t("orgs.ev.next")}
-              </button>
-            </span>
+            {pages > 1 ? (
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  className={pillButton}
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  {t("orgs.ev.prev")}
+                </button>
+                <button
+                  type="button"
+                  className={pillButton}
+                  disabled={page >= pages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  {t("orgs.ev.next")}
+                </button>
+              </span>
+            ) : null}
           </div>
         </>
       )}

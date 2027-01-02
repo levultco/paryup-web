@@ -3,15 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { StatusBadge } from "@/components/organizations/EventsList";
 import { useOrg } from "@/components/organizations/OrgShell";
 import {
+  BackLink,
+  SectionTitle,
   Card,
-  Notice,
   pillButton,
   primaryButton,
+  dangerButton,
+  quietButton,
+  quietDangerButton,
+  inputClass,
+  Field,
+  Notice,
+  SaveBar,
+  UnsavedMark,
 } from "@/components/organizations/ui";
 import { zonedToUtcISO, utcToZonedInput } from "@/lib/datetime";
 import { DISCOVERY_TZ } from "@/lib/discovery";
@@ -24,7 +32,7 @@ import { intlLocale } from "@/lib/i18n";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
 import { CancelEventDialog } from "@/components/organizations/refund-dialogs";
 import { Select } from "@/components/organizations/select";
-import { SwitchRow } from "@/components/organizations/promoters-ui";
+import { Switch, SwitchRow } from "@/components/organizations/promoters-ui";
 import { FormSkeleton } from "@/components/organizations/skeletons";
 import { ImageSlot } from "@/components/organizations/image-slot";
 import { Flash } from "@/components/organizations/flash";
@@ -34,7 +42,6 @@ import {
   type Loc,
 } from "@/components/organizations/VenueAddress";
 import { VenuePicker } from "@/components/organizations/VenuePicker";
-import { ArrowLeftIcon } from "@/components/icons/solar";
 
 const MAX_BYTES = 12 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -114,33 +121,6 @@ const EMPTY: Form = {
   capacity: "",
   minAge: "",
 };
-
-const input =
-  "w-full rounded-xl bg-white/[0.07] px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50";
-
-function Field({
-  label,
-  error,
-  hint,
-  children,
-}: {
-  label: string;
-  error?: string | null;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex flex-col gap-2 text-[13px] font-medium text-white/50">
-      {label}
-      {children}
-      {error ? (
-        <span className="text-xs text-red-400">{error}</span>
-      ) : hint ? (
-        <span className="text-xs text-white/35">{hint}</span>
-      ) : null}
-    </label>
-  );
-}
 
 async function api<T = unknown>(
   slug: string,
@@ -641,7 +621,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
   if (loadError) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <p className="text-white/55">{t("orgs.ed.loadError")}</p>
+        <p className="text-ink-2">{t("orgs.ed.loadError")}</p>
         <Link href={base} className={pillButton}>
           {t("orgs.ed.back")}
         </Link>
@@ -684,21 +664,17 @@ export function EventEditor({ eventId }: { eventId?: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={eventId ? `${base}/${eventId}` : base}
-          className="inline-flex w-fit items-center gap-1 text-sm text-white/50 transition-colors hover:text-white"
-        >
-          <ArrowLeftIcon aria-hidden className="h-4 w-4" />
+        <BackLink href={eventId ? `${base}/${eventId}` : base}>
           {t("orgs.ed.back")}
-        </Link>
+        </BackLink>
         {isEdit ? <StatusBadge status={status} /> : null}
       </div>
-      <h1 className="font-display text-4xl font-semibold text-white">
+      <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
         {isEdit ? t("orgs.ed.editTitle") : t("orgs.ed.newTitle")}
       </h1>
       {readOnly ? <Notice tone="error">{t("orgs.ed.readOnly")}</Notice> : null}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
           {!isEdit && eventTemplates.length > 0 && !readOnly ? (
             <Card title={t("orgs.ed.fromTemplate")}>
@@ -725,7 +701,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
             <div className="flex flex-col gap-5">
               <Field label={t("orgs.ed.name")} error={errors.name}>
                 <input
-                  className={input}
+                  className={inputClass}
                   value={form.name}
                   maxLength={120}
                   disabled={readOnly}
@@ -737,7 +713,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 error={errors.description}
               >
                 <textarea
-                  className={`${input} min-h-32 resize-y`}
+                  className={`${inputClass} min-h-32 resize-y`}
                   value={form.description}
                   maxLength={5000}
                   disabled={readOnly}
@@ -745,7 +721,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 />
               </Field>
               <div>
-                <p className="mb-2 text-sm text-white/55">
+                <p className="mb-2 text-[13px] font-medium text-ink-2">
                   {t("orgs.ed.cover")}
                 </p>
                 <ImageSlot
@@ -771,7 +747,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
               >
                 <input
                   type="datetime-local"
-                  className={input}
+                  className={inputClass}
                   value={form.start}
                   disabled={readOnly}
                   onChange={(e) => set("start", e.target.value)}
@@ -780,7 +756,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
               <Field label={t("orgs.ed.end")} error={errors.end}>
                 <input
                   type="datetime-local"
-                  className={input}
+                  className={inputClass}
                   value={form.end}
                   disabled={readOnly}
                   onChange={(e) => set("end", e.target.value)}
@@ -810,7 +786,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
               }
             />
             {errors.location ? (
-              <p className="mt-2 text-xs text-red-400">{errors.location}</p>
+              <p className="mt-2 text-xs text-negative">{errors.location}</p>
             ) : null}
           </Card>
 
@@ -839,7 +815,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
               >
                 <input
                   inputMode="numeric"
-                  className={input}
+                  className={inputClass}
                   value={form.capacity}
                   disabled={readOnly}
                   onChange={(e) =>
@@ -867,31 +843,44 @@ export function EventEditor({ eventId }: { eventId?: string }) {
           </Card>
 
           <Card title={t("orgs.ed.tickets")}>
-            <p className="mb-4 text-sm text-white/45">
+            <p className="-mt-3 mb-5 text-sm leading-6 text-ink-2">
               {t("orgs.ed.ticketsHint")}
             </p>
             {errors.tickets ? (
-              <p className="mb-3 text-xs text-red-400">{errors.tickets}</p>
+              <p className="mb-3 text-xs text-negative">{errors.tickets}</p>
             ) : null}
             {isEdit ? (
               <>
                 {tickets.length === 0 ? (
-                  <p className="text-sm text-white/45">
-                    {t("orgs.ed.noTickets")}
-                  </p>
+                  <p className="text-sm text-ink-3">{t("orgs.ed.noTickets")}</p>
                 ) : null}
-                <ul className="flex flex-col divide-y divide-white/10">
+                <ul className="flex flex-col divide-y divide-hairline">
                   {tickets.map((ticket) => (
                     <li
                       key={ticket.id}
-                      className="flex flex-col gap-3 py-4 first:pt-0"
+                      className="flex flex-col gap-4 py-6 first:pt-0 last:pb-0"
                     >
-                      <p className="font-medium text-white">{ticket.name}</p>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                      <div className="flex items-center justify-between gap-4">
+                        <p className="text-[15px] font-semibold text-ink">
+                          {ticket.name}
+                        </p>
+                        <span className="flex items-center gap-3 text-sm text-ink-2">
+                          {t("orgs.ed.visible")}
+                          <Switch
+                            label={`${ticket.name}: ${t("orgs.ed.visible")}`}
+                            checked={ticket.isVisible}
+                            disabled={readOnly || !canTickets}
+                            onChange={(on) =>
+                              patchTicket(ticket.id, { isVisible: on })
+                            }
+                          />
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                         <Field label={t("orgs.ed.price")}>
                           <input
                             inputMode="decimal"
-                            className={input}
+                            className={inputClass}
                             value={ticket.price}
                             disabled={readOnly || !canTickets}
                             onChange={(e) =>
@@ -904,7 +893,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                         <Field label={t("orgs.ed.ticketCapacity")}>
                           <input
                             inputMode="numeric"
-                            className={input}
+                            className={inputClass}
                             value={ticket.capacity}
                             disabled={readOnly || !canTickets}
                             onChange={(e) =>
@@ -917,7 +906,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                         <Field label={t("orgs.ed.minPurchase")}>
                           <input
                             inputMode="numeric"
-                            className={input}
+                            className={inputClass}
                             value={ticket.minPurchase}
                             disabled={readOnly || !canTickets}
                             onChange={(e) =>
@@ -930,7 +919,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                         <Field label={t("orgs.ed.maxPurchase")}>
                           <input
                             inputMode="numeric"
-                            className={input}
+                            className={inputClass}
                             value={ticket.maxPurchase}
                             disabled={readOnly || !canTickets}
                             onChange={(e) =>
@@ -940,21 +929,12 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                             }
                           />
                         </Field>
-                        <SwitchRow
-                          className="self-end"
-                          label={t("orgs.ed.visible")}
-                          checked={ticket.isVisible}
-                          disabled={readOnly || !canTickets}
-                          onChange={(on) =>
-                            patchTicket(ticket.id, { isVisible: on })
-                          }
-                        />
                       </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field label={t("orgs.ed.saleStart")}>
                           <input
                             type="datetime-local"
-                            className={input}
+                            className={inputClass}
                             value={ticket.saleStart}
                             disabled={readOnly || !canTickets}
                             onChange={(e) =>
@@ -967,7 +947,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                         <Field label={t("orgs.ed.saleEnd")}>
                           <input
                             type="datetime-local"
-                            className={input}
+                            className={inputClass}
                             value={ticket.saleEnd}
                             disabled={readOnly || !canTickets}
                             onChange={(e) =>
@@ -982,7 +962,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                         <div className="flex gap-2">
                           <button
                             type="button"
-                            className={primaryButton}
+                            className={pillButton}
                             disabled={
                               !ticketDirty(ticket) || busy === ticket.id
                             }
@@ -992,7 +972,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                           </button>
                           <button
                             type="button"
-                            className={pillButton}
+                            className={quietDangerButton}
                             disabled={busy === ticket.id}
                             onClick={() => removeTicket(ticket)}
                           >
@@ -1004,7 +984,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                   ))}
                 </ul>
                 {!readOnly && canTickets && availableTemplates.length > 0 ? (
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-6 flex flex-wrap gap-2 border-t border-hairline pt-6">
                     <Select
                       size="sm"
                       dimEmpty
@@ -1031,24 +1011,22 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 ) : null}
               </>
             ) : templates.length === 0 ? (
-              <p className="text-sm text-white/45">
-                {t("orgs.ed.noTemplates")}
-              </p>
+              <p className="text-sm text-ink-3">{t("orgs.ed.noTemplates")}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-white/10">
+              <ul className="flex flex-col gap-2">
                 {templates.map((tpl) => {
                   const sel = picked[tpl.id];
                   return (
                     <li
                       key={tpl.id}
-                      className="flex flex-wrap items-center gap-3 py-3 first:pt-0"
+                      className="flex flex-wrap items-center gap-2"
                     >
                       <SwitchRow
-                        className="min-w-0 flex-1"
+                        className="min-w-0 flex-1 basis-60"
                         label={
                           <>
                             {tpl.name}
-                            <span className="ml-2 text-xs text-white/40">
+                            <span className="ml-2 text-xs text-ink-3">
                               {tpl.price} €
                             </span>
                           </>
@@ -1068,7 +1046,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                           <input
                             inputMode="decimal"
                             placeholder={`${t("orgs.ed.price")} ${tpl.price}`}
-                            className={`${input} w-32 py-2`}
+                            className={`${inputClass} !w-36`}
                             value={sel.price}
                             onChange={(e) =>
                               setPicked((p) => ({
@@ -1083,7 +1061,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                           <input
                             inputMode="numeric"
                             placeholder={`${t("orgs.ed.ticketCapacity")} ${tpl.capacity ?? "∞"}`}
-                            className={`${input} w-32 py-2`}
+                            className={`${inputClass} !w-36`}
                             value={sel.capacity}
                             onChange={(e) =>
                               setPicked((p) => ({
@@ -1125,13 +1103,18 @@ export function EventEditor({ eventId }: { eventId?: string }) {
             />
           ) : null}
 
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-black/80 p-2 pl-4 backdrop-blur">
-            <span className="flex-1 text-sm text-white/40" aria-live="polite">
-              {dirty ? "●" : ""}
-            </span>
+          <SaveBar
+            status={
+              dirty ? (
+                <UnsavedMark>{t("orgs.save.dirty")}</UnsavedMark>
+              ) : isEdit ? (
+                t("orgs.save.clean")
+              ) : null
+            }
+          >
             {confirm ? (
               <>
-                <span className="text-sm text-white/70">
+                <span className="text-sm text-ink-2">
                   {t(
                     confirm === "cancel"
                       ? "orgs.ed.cancelConfirm"
@@ -1140,7 +1123,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 </span>
                 <button
                   type="button"
-                  className={primaryButton}
+                  className={dangerButton}
                   disabled={!!busy}
                   onClick={() => onStatusAction(confirm)}
                 >
@@ -1159,7 +1142,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 {canDelete && status !== "COMPLETED" ? (
                   <button
                     type="button"
-                    className={pillButton}
+                    className={quietDangerButton}
                     disabled={!!busy}
                     onClick={() => setConfirm("delete")}
                   >
@@ -1171,7 +1154,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 (status === "PUBLISHED" || status === "DRAFT") ? (
                   <button
                     type="button"
-                    className={pillButton}
+                    className={quietButton}
                     disabled={!!busy || (hasSales && !canCancelWithRefunds)}
                     title={
                       hasSales && !canCancelWithRefunds
@@ -1190,7 +1173,11 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 {canEdit && !readOnly ? (
                   <button
                     type="button"
-                    className={pillButton}
+                    className={
+                      status === "DRAFT" && canPublish
+                        ? pillButton
+                        : primaryButton
+                    }
                     disabled={!dirty || !!busy}
                     onClick={onSave}
                     aria-busy={busy === "update"}
@@ -1240,13 +1227,13 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                 ) : null}
               </>
             ) : null}
-          </div>
+          </SaveBar>
         </div>
 
-        <aside className="xl:sticky xl:top-32 xl:self-start">
-          <p className="mb-3 text-sm text-white/45">{t("orgs.ed.preview")}</p>
+        <aside className="xl:sticky xl:top-8 xl:self-start">
+          <SectionTitle>{t("orgs.ed.preview")}</SectionTitle>
           <div className="mx-auto w-full max-w-[20rem] xl:max-w-none">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-raised">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-surface shadow-card">
               {form.coverImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -1255,25 +1242,25 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white/10 to-transparent">
-                  <span className="font-display text-6xl font-semibold text-white/30">
+                <div className="flex h-full w-full items-center justify-center bg-fill-1">
+                  <span className="font-display text-6xl font-semibold text-ink-3">
                     {form.name.trim().charAt(0).toUpperCase() || "P"}
                   </span>
                 </div>
               )}
               {previewPrice ? (
-                <span className="absolute left-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
+                <span className="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-ink backdrop-blur-md">
                   {previewPrice}
                 </span>
               ) : null}
               <span className="absolute right-3 top-3 flex gap-1.5">
                 {form.minAge ? (
-                  <span className="rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
+                  <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-ink backdrop-blur-md">
                     {t("orgs.ev.minAgeChip", { age: form.minAge })}
                   </span>
                 ) : null}
                 {!form.isPublic ? (
-                  <span className="rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
+                  <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-ink backdrop-blur-md">
                     {t("orgs.ev.private")}
                   </span>
                 ) : null}
@@ -1281,12 +1268,12 @@ export function EventEditor({ eventId }: { eventId?: string }) {
             </div>
             <div className="px-1 pt-3">
               <h3
-                className={`font-display line-clamp-2 text-lg font-semibold leading-snug ${form.name.trim() ? "text-white" : "text-white/30"}`}
+                className={`font-display line-clamp-2 text-lg font-semibold leading-snug ${form.name.trim() ? "text-ink" : "text-ink-3"}`}
               >
                 {form.name.trim() || t("orgs.ed.name")}
               </h3>
               <p
-                className={`mt-1 truncate text-sm ${startIso || previewLocation ? "text-muted" : "text-white/30"}`}
+                className={`mt-1 truncate text-sm ${startIso || previewLocation ? "text-ink-2" : "text-ink-3"}`}
               >
                 {[
                   startIso ? dateFormat.format(new Date(startIso)) : null,
@@ -1296,9 +1283,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
                   .join(" · ") ||
                   `${t("orgs.ed.when")} · ${t("orgs.ed.where")}`}
               </p>
-              <p className="mt-0.5 truncate text-xs text-white/40">
-                {org.name}
-              </p>
+              <p className="mt-0.5 truncate text-xs text-ink-3">{org.name}</p>
             </div>
           </div>
         </aside>

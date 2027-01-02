@@ -1,15 +1,20 @@
 "use client";
 
+import { UsersGroupIcon } from "@/components/icons/solar";
 import { useCallback, useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { CatalogHeader } from "@/components/organizations/CatalogTabs";
 import { useOrg } from "@/components/organizations/OrgShell";
 import {
   Card,
-  dangerButton,
   pillButton,
   primaryButton,
+  dangerButton,
+  quietDangerButton,
+  inputClass,
+  Field,
+  EmptyState,
+  LoadError,
 } from "@/components/organizations/ui";
 import { orgFetch } from "@/lib/org-api";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
@@ -32,27 +37,6 @@ import { ImageSlot } from "@/components/organizations/image-slot";
 import { Flash } from "@/components/organizations/flash";
 
 const api = "reserved-areas";
-
-const input =
-  "w-full rounded-xl bg-white/[0.07] px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50";
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex flex-col gap-2 text-[13px] font-medium text-white/50">
-      {label}
-      {children}
-      {error ? <span className="text-xs text-red-400">{error}</span> : null}
-    </label>
-  );
-}
 
 type AreaForm = {
   name: string;
@@ -258,7 +242,7 @@ export function ReservedCatalog() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("orgs.rs.areaName")} error={areaError ?? undefined}>
               <input
-                className={input}
+                className={inputClass}
                 value={areaForm.values.name}
                 maxLength={80}
                 onChange={(e) =>
@@ -271,7 +255,7 @@ export function ReservedCatalog() {
             </Field>
             <Field label={t("orgs.rs.areaLocation")}>
               <input
-                className={input}
+                className={inputClass}
                 value={areaForm.values.locationName}
                 maxLength={120}
                 onChange={(e) =>
@@ -288,7 +272,7 @@ export function ReservedCatalog() {
             <div className="sm:col-span-2">
               <Field label={t("orgs.rs.areaDescription")}>
                 <textarea
-                  className={`${input} min-h-20 resize-y`}
+                  className={`${inputClass} min-h-20 resize-y`}
                   value={areaForm.values.description}
                   maxLength={400}
                   onChange={(e) =>
@@ -353,27 +337,45 @@ export function ReservedCatalog() {
       ) : null}
 
       {failed ? (
-        <p className="rounded-3xl bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] p-6 text-center text-white/55">
-          {t("orgs.cat.err.generic")}
-        </p>
+        <LoadError>{t("orgs.cat.err.generic")}</LoadError>
       ) : !areas ? (
         <AreasSkeleton count={2} />
       ) : areas.length === 0 && !areaForm ? (
-        <div className="flex flex-col items-center rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center">
-          <p className="font-display text-2xl font-semibold text-white">
-            {t("orgs.rs.empty")}
-          </p>
-          <p className="mt-2 max-w-sm text-white/55">
-            {t("orgs.rs.emptyText")}
-          </p>
-        </div>
+        <EmptyState
+          Icon={UsersGroupIcon}
+          title={t("orgs.rs.empty")}
+          text={t("orgs.rs.emptyText")}
+          action={
+            canEdit ? (
+              <button
+                type="button"
+                className={primaryButton}
+                onClick={() =>
+                  setAreaForm({
+                    values: {
+                      name: "",
+                      description: "",
+                      locationName: "",
+                      imageUrl: "",
+                      isActive: true,
+                    },
+                  })
+                }
+              >
+                {t("orgs.rs.createArea")}
+              </button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-xs text-white/35">{t("orgs.rs.paymentsNote")}</p>
+          <p className="px-1 text-sm leading-6 text-ink-2">
+            {t("orgs.rs.paymentsNote")}
+          </p>
           {areas.map((area) => (
             <Card key={area.id}>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-white/10">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-field bg-fill-2 text-ink-2">
                   {area.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -381,18 +383,20 @@ export function ReservedCatalog() {
                       alt=""
                       className="h-full w-full object-cover"
                     />
-                  ) : null}
+                  ) : (
+                    <UsersGroupIcon aria-hidden className="h-5 w-5" />
+                  )}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span className="font-display truncate text-lg font-semibold text-white">
+                <span className="flex min-w-0 flex-1 basis-40 flex-col leading-tight">
+                  <span className="truncate text-[17px] font-semibold tracking-[-0.01em] text-ink">
                     {area.name}
                     {!area.isActive ? (
-                      <span className="ml-2 text-xs font-normal text-white/40">
+                      <span className="ml-2 text-xs font-normal text-ink-3">
                         {t("orgs.rs.inactive")}
                       </span>
                     ) : null}
                   </span>
-                  <span className="truncate text-sm text-white/45">
+                  <span className="mt-1 truncate text-sm text-ink-2">
                     {[
                       area.locationName,
                       area.tableTypes.length
@@ -408,7 +412,7 @@ export function ReservedCatalog() {
                 {canEdit ? (
                   confirm === area.id ? (
                     <>
-                      <span className="text-xs text-white/60">
+                      <span className="text-xs text-ink-2">
                         {t("orgs.rs.deleteAreaConfirm", { name: area.name })}
                       </span>
                       <button
@@ -428,7 +432,7 @@ export function ReservedCatalog() {
                       </button>
                     </>
                   ) : (
-                    <>
+                    <span className="flex flex-wrap gap-1 max-sm:w-full">
                       <button
                         type="button"
                         className={pillButton}
@@ -449,37 +453,37 @@ export function ReservedCatalog() {
                       </button>
                       <button
                         type="button"
-                        className={dangerButton}
+                        className={quietDangerButton}
                         onClick={() => setConfirm(area.id)}
                       >
                         {t("orgs.rs.deleteArea")}
                       </button>
-                    </>
+                    </span>
                   )
                 ) : null}
               </div>
 
               {area.tableTypes.length ? (
-                <ul className="mt-5 flex flex-col divide-y divide-white/[0.07] overflow-hidden rounded-2xl bg-white/[0.04]">
+                <ul className="mt-5 flex flex-col divide-y divide-hairline overflow-hidden rounded-inset bg-fill-1">
                   {area.tableTypes.map((table) => (
                     <li
                       key={table.id}
                       className="flex flex-wrap items-center gap-3 px-4 py-3"
                     >
                       <span
-                        className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/20"
+                        className="h-3.5 w-3.5 shrink-0 rounded-full ring-4 ring-fill-2"
                         style={{ background: table.color }}
                       />
-                      <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                        <span className="truncate text-[15px] font-semibold text-white">
+                      <span className="flex min-w-0 flex-1 basis-40 flex-col leading-tight">
+                        <span className="truncate text-[15px] font-semibold text-ink">
                           {table.name}
                           {!table.isActive ? (
-                            <span className="ml-2 text-xs font-normal text-white/40">
+                            <span className="ml-2 text-xs font-normal text-ink-3">
                               {t("orgs.rs.inactive")}
                             </span>
                           ) : null}
                         </span>
-                        <span className="truncate text-[13px] text-white/50">
+                        <span className="truncate text-[13px] text-ink-2">
                           {[
                             `${table.tableCount} × ${table.capacity}p`,
                             `${table.minSpendAmount} €`,
@@ -490,7 +494,7 @@ export function ReservedCatalog() {
                       {canEdit ? (
                         confirm === table.id ? (
                           <>
-                            <span className="text-xs text-white/60">
+                            <span className="text-xs text-ink-2">
                               {t("orgs.rs.deleteTableConfirm", {
                                 name: table.name,
                               })}
@@ -512,7 +516,7 @@ export function ReservedCatalog() {
                             </button>
                           </>
                         ) : (
-                          <>
+                          <span className="flex flex-wrap gap-1 max-sm:w-full">
                             <button
                               type="button"
                               className={pillButton}
@@ -529,12 +533,12 @@ export function ReservedCatalog() {
                             </button>
                             <button
                               type="button"
-                              className={dangerButton}
+                              className={quietDangerButton}
                               onClick={() => setConfirm(table.id)}
                             >
                               {t("orgs.cat.tk.delete")}
                             </button>
-                          </>
+                          </span>
                         )
                       ) : null}
                     </li>
@@ -559,7 +563,7 @@ export function ReservedCatalog() {
                       error={errText(tableErrors.name)}
                     >
                       <input
-                        className={input}
+                        className={inputClass}
                         value={tableForm.values.name}
                         maxLength={80}
                         onChange={(e) => setT("name", e.target.value)}
@@ -571,7 +575,7 @@ export function ReservedCatalog() {
                     >
                       <input
                         inputMode="numeric"
-                        className={input}
+                        className={inputClass}
                         value={tableForm.values.capacity}
                         onChange={(e) =>
                           setT("capacity", e.target.value.replace(/\D/g, ""))
@@ -584,7 +588,7 @@ export function ReservedCatalog() {
                     >
                       <input
                         inputMode="numeric"
-                        className={input}
+                        className={inputClass}
                         value={tableForm.values.tableCount}
                         onChange={(e) =>
                           setT("tableCount", e.target.value.replace(/\D/g, ""))
@@ -597,7 +601,7 @@ export function ReservedCatalog() {
                     >
                       <input
                         inputMode="decimal"
-                        className={input}
+                        className={inputClass}
                         value={tableForm.values.minSpendAmount}
                         onChange={(e) =>
                           setT(
@@ -613,7 +617,7 @@ export function ReservedCatalog() {
                     >
                       <input
                         inputMode="numeric"
-                        className={input}
+                        className={inputClass}
                         value={tableForm.values.bottlesIncluded}
                         onChange={(e) =>
                           setT(
@@ -629,7 +633,7 @@ export function ReservedCatalog() {
                     >
                       <input
                         type="time"
-                        className={input}
+                        className={inputClass}
                         value={tableForm.values.arrivalDeadlineTime}
                         onChange={(e) =>
                           setT("arrivalDeadlineTime", e.target.value)
@@ -655,7 +659,7 @@ export function ReservedCatalog() {
                       >
                         <input
                           inputMode="decimal"
-                          className={input}
+                          className={inputClass}
                           value={tableForm.values.fixedDepositAmount}
                           onChange={(e) =>
                             setT(
@@ -673,7 +677,7 @@ export function ReservedCatalog() {
                       >
                         <input
                           inputMode="numeric"
-                          className={input}
+                          className={inputClass}
                           value={tableForm.values.depositPercent}
                           onChange={(e) =>
                             setT(
@@ -687,7 +691,7 @@ export function ReservedCatalog() {
                     <Field label={t("orgs.rs.t.color")}>
                       <input
                         type="color"
-                        className="h-10 w-full rounded-2xl border border-white/15 bg-transparent"
+                        className="h-10 w-full rounded-inset border border-hairline bg-transparent"
                         value={tableForm.values.color}
                         onChange={(e) => setT("color", e.target.value)}
                       />

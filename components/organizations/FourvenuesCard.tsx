@@ -4,11 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
 import { Group } from "@/components/organizations/promoters-ui";
-import {
-  dangerButton,
-  pillButton,
-  primaryButton,
-} from "@/components/organizations/ui";
+import { pillButton, primaryButton, dangerButton } from "@/components/organizations/ui";
 import { orgFetch } from "@/lib/org-api";
 import { notify } from "@/lib/toast";
 import { syncPhaseKey, type SyncInfo } from "@/lib/fourvenues-home";
@@ -75,16 +71,16 @@ export function FourvenuesCard() {
 
   return (
     <Group title="Fourvenues">
-      <li className="flex flex-col gap-3 px-4 py-4">
+      <li className="flex flex-col gap-2 p-5">
         {canRequest && !rejected ? (
-          <p className="text-[13px] text-white/50">{t("orgs.fv.intro")}</p>
+          <p className="max-w-2xl text-sm leading-6 text-ink-2">{t("orgs.fv.intro")}</p>
         ) : null}
 
         {pending ? (
           <>
-            <p className="text-[15px] font-semibold text-white">{t("orgs.fv.status.PENDING_REVIEW")}</p>
-            <p className="text-[13px] text-white/50">{t("orgs.fv.pendingText")}</p>
-            <p className="text-[13px] text-white/50">
+            <p className="text-[15px] font-semibold text-ink">{t("orgs.fv.status.PENDING_REVIEW")}</p>
+            <p className="max-w-2xl text-sm leading-6 text-ink-2">{t("orgs.fv.pendingText")}</p>
+            <p className="max-w-2xl text-sm leading-6 text-ink-2">
               {t(fromSignup ? "orgs.fv.pendingSignup" : "orgs.fv.pendingNative")}
             </p>
           </>
@@ -92,12 +88,12 @@ export function FourvenuesCard() {
 
         {link?.status === "ACTIVE" ? (
           <>
-            <p className="text-[15px] font-semibold text-white">{t("orgs.fv.status.ACTIVE")}</p>
+            <p className="text-[15px] font-semibold text-ink">{t("orgs.fv.status.ACTIVE")}</p>
             {link.host ? (
-              <p className="text-[13px] text-white/50">{t("orgs.fv.connectedTo", { name: link.host.name })}</p>
+              <p className="max-w-2xl text-sm leading-6 text-ink-2">{t("orgs.fv.connectedTo", { name: link.host.name })}</p>
             ) : null}
             {syncPhaseKey(link.eventsSync) ? (
-              <p className="text-[13px] text-white/50">
+              <p className="max-w-2xl text-sm leading-6 text-ink-2">
                 {t(syncPhaseKey(link.eventsSync)!, {
                   date: link.eventsSync?.at
                     ? new Date(link.eventsSync.at).toLocaleString(locale === "es" ? "es-ES" : "en-GB", {
@@ -114,7 +110,7 @@ export function FourvenuesCard() {
         ) : null}
 
         {link && open && link.status !== "ACTIVE" ? (
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-[15px] font-semibold text-ink">
             {t(`orgs.fv.status.${link.status}` as MessageKey)}
             {link.host ? ` · ${link.host.name}` : ""}
           </p>
@@ -122,25 +118,25 @@ export function FourvenuesCard() {
 
         {rejected ? (
           <>
-            <p className="text-[15px] font-semibold text-white">{t("orgs.fv.status.REJECTED")}</p>
+            <p className="text-[15px] font-semibold text-ink">{t("orgs.fv.status.REJECTED")}</p>
             {link?.rejectionReason ? (
-              <p className="text-[13px] text-white/50">{link.rejectionReason}</p>
+              <p className="max-w-2xl text-sm leading-6 text-ink-2">{link.rejectionReason}</p>
             ) : null}
             {native ? (
-              <p className="text-[13px] text-white/50">{t("orgs.fv.worksNative")}</p>
+              <p className="max-w-2xl text-sm leading-6 text-ink-2">{t("orgs.fv.worksNative")}</p>
             ) : null}
           </>
         ) : null}
 
         {link?.status === "DISCONNECTED" && status?.commercialMode === "FOURVENUES" ? (
-          <p className="text-[13px] text-white/50">{t("orgs.fv.disconnectedNote")}</p>
+          <p className="max-w-2xl text-sm leading-6 text-ink-2">{t("orgs.fv.disconnectedNote")}</p>
         ) : null}
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? <p className="text-sm text-negative">{error}</p> : null}
 
         {pending && link ? (
           <button
             type="button"
-            className={pillButton}
+            className={`${pillButton} mt-1 self-start`}
             disabled={busy}
             onClick={() => {
               if (!fromSignup || window.confirm(t("orgs.fv.cancelSignupConfirm")))
@@ -153,7 +149,7 @@ export function FourvenuesCard() {
         {open ? (
           <button
             type="button"
-            className={dangerButton}
+            className={`${dangerButton} mt-1 self-start`}
             disabled={busy}
             onClick={() => {
               if (window.confirm(t("orgs.fv.disconnectConfirm")))
@@ -169,7 +165,7 @@ export function FourvenuesCard() {
         {canRequest ? (
           <button
             type="button"
-            className={primaryButton}
+            className={`${primaryButton} mt-1 self-start`}
             disabled={busy}
             onClick={() => void act("fourvenues/link-requests", {}, t("orgs.fv.requestSent"))}
           >

@@ -24,7 +24,12 @@ import BorderBeam from "@/components/common/borderBeam";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import type { Locale } from "@/lib/i18n";
-import { PANEL_DIR, panelCleanPath } from "@/lib/backstage-host";
+import {
+  PANEL_DIR,
+  isBackstageHost,
+  mainHostFor,
+  panelCleanPath,
+} from "@/lib/backstage-host";
 import { backstageUrl } from "@/lib/site-urls";
 import { FloatingDisclosure } from "@/components/watermelon/floating-disclosure";
 
@@ -58,8 +63,8 @@ export const Header = ({ isLoading = false, showLogo = true }: HeaderProps) => {
   const [mainOrigin, setMainOrigin] = useState("");
   useEffect(() => {
     const { protocol, host } = window.location;
-    if (host.toLowerCase().startsWith("backstage.")) {
-      setMainOrigin(`${protocol}//${host.replace(/^backstage\./i, "")}`);
+    if (isBackstageHost(host)) {
+      setMainOrigin(`${protocol}//${mainHostFor(host)}`);
     }
   }, []);
   const to = (href: string) => {

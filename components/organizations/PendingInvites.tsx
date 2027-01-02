@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { OrgAvatar } from "@/components/organizations/OrgAvatar";
 import {
-  Notice,
   pillButton,
   primaryButton,
+  Notice,
 } from "@/components/organizations/ui";
 import type { PendingInvite } from "@/lib/organizations";
 
@@ -40,20 +40,20 @@ export function PendingInvites({ invites }: { invites: PendingInvite[] }) {
 
   return (
     <section aria-label={t("orgs.inv.title")} className="mb-8 w-full max-w-xl">
-      <h2 className="font-display text-lg font-semibold text-white">
+      <h2 className="font-display text-lg font-semibold text-ink">
         {t("orgs.inv.title")}
       </h2>
       <ul className="mt-3 flex flex-col gap-3">
         {visible.map((i) => (
           <li
             key={i.id}
-            className="flex flex-wrap items-center gap-3 rounded-3xl bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] p-4"
+            className="flex flex-wrap items-center gap-3 rounded-card bg-surface shadow-card p-4"
           >
             <OrgAvatar
               org={{ name: i.organization.name, logo: i.organization.logo }}
               size={44}
             />
-            <span className="min-w-0 flex-1 text-sm text-white/80">
+            <span className="min-w-0 flex-1 text-sm text-ink">
               {t("orgs.inv.text", {
                 org: i.organization.name,
                 role: t(`orgs.role.${i.roleKey}`),

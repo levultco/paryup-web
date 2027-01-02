@@ -42,7 +42,7 @@ export function ImageSlot({
   const { t } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const shape = circle ? "rounded-full" : "rounded-2xl";
+  const shape = circle ? "rounded-full" : "rounded-inset";
   const blocked = disabled || uploading;
 
   const drop = (e: DragEvent) => {
@@ -88,7 +88,7 @@ export function ImageSlot({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" className="h-full w-full object-cover" />
             <span
-              className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/45 text-[13px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
+              className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/45 text-[13px] font-medium text-ink opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
               style={{ transitionTimingFunction: APPLE_EASE }}
             >
               <GalleryAddIcon aria-hidden className="h-5 w-5 shrink-0" />
@@ -101,7 +101,7 @@ export function ImageSlot({
               disabled={blocked}
               aria-label={t("orgs.pf.remove")}
               onClick={onRemove}
-              className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-[background-color,transform] duration-100 hover:bg-black/70 active:scale-95 disabled:opacity-50"
+              className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-ink backdrop-blur-md transition-[background-color,transform] duration-100 hover:bg-black/70 active:scale-95 disabled:opacity-50"
             >
               <CloseIcon aria-hidden className="h-4 w-4" />
             </button>
@@ -119,7 +119,7 @@ export function ImageSlot({
                 type="button"
                 disabled={blocked}
                 onClick={() => input.current?.click()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-black/55 px-3.5 text-[13px] font-medium text-white backdrop-blur-md transition-[background-color,transform] duration-100 hover:bg-black/70 active:scale-95 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-black/55 px-3.5 text-[13px] font-medium text-ink backdrop-blur-md transition-[background-color,transform] duration-100 hover:bg-black/70 active:scale-95 disabled:opacity-50"
               >
                 <GalleryAddIcon aria-hidden className="h-3.5 w-3.5" />
                 {t("orgs.img.change")}
@@ -130,7 +130,7 @@ export function ImageSlot({
                   disabled={blocked}
                   aria-label={t("orgs.pf.remove")}
                   onClick={onRemove}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-[background-color,transform] duration-100 hover:bg-black/70 active:scale-95 disabled:opacity-50"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-ink backdrop-blur-md transition-[background-color,transform] duration-100 hover:bg-black/70 active:scale-95 disabled:opacity-50"
                 >
                   <CloseIcon aria-hidden className="h-4 w-4" />
                 </button>
@@ -143,27 +143,27 @@ export function ImageSlot({
           type="button"
           disabled={blocked}
           onClick={() => input.current?.click()}
-          className={`${emptyClassName} flex h-full w-full flex-col items-center justify-center gap-2 px-3 text-center ${flat ? "" : "border border-dashed"} transition-[background-color,border-color,transform] duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${shape} ${
+          className={`${emptyClassName} flex h-full w-full flex-col items-center justify-center gap-2 px-3 text-center ${flat ? "" : "border-[1.5px] border-dashed"} transition-[background-color,border-color,transform] duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${shape} ${
             flat
               ? over
-                ? "scale-[1.01] bg-white/[0.18]"
-                : "bg-white/[0.09] hover:bg-white/[0.14]"
+                ? "scale-[1.01] bg-fill-3"
+                : "bg-fill-2 hover:bg-fill-3"
               : over
-                ? "scale-[1.01] border-white/60 bg-white/[0.1]"
-                : "border-white/15 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.07]"
+                ? "scale-[1.01] border-hairline-strong bg-fill-2"
+                : "border-hairline bg-fill-1 hover:border-hairline-strong hover:bg-fill-2"
           }`}
           style={{ transitionTimingFunction: APPLE_EASE }}
         >
-          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 ${flat ? "bg-white/[0.12]" : "bg-white/[0.08]"}`}>
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-field text-ink-2 ${flat ? "bg-fill-3" : "bg-fill-2"}`}>
             <GalleryAddIcon aria-hidden className="h-5 w-5" />
           </span>
           {circle ? null : (
             <>
-              <span className="text-[15px] font-medium text-white/90">
+              <span className="text-[15px] font-medium text-ink">
                 {title}
               </span>
               {hint ? (
-                <span className={`max-w-[16rem] text-xs leading-snug ${flat ? "text-white/60" : "text-white/40"}`}>
+                <span className={`max-w-[16rem] text-xs leading-snug ${flat ? "text-ink-2" : "text-ink-3"}`}>
                   {hint}
                 </span>
               ) : null}
@@ -173,12 +173,12 @@ export function ImageSlot({
       )}
 
       {uploading ? (
-        <span className="skeleton absolute inset-0 z-10 flex items-center justify-center bg-black/60 text-sm text-white">
+        <span className="skeleton absolute inset-0 z-10 flex items-center justify-center bg-black/60 text-sm text-ink">
           {t("orgs.pf.uploading")}
         </span>
       ) : null}
       {over && src ? (
-        <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 text-sm text-white">
+        <span className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 text-sm text-ink">
           {title}
         </span>
       ) : null}

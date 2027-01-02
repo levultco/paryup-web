@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { ArrowRightIcon } from "@/components/icons/solar";
+import { ArrowRightIcon, ChevronRightIcon } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { ShimmerButton } from "@/components/watermelon/shimmer-button";
 import { OrgAvatar, OrgName } from "@/components/organizations/OrgAvatar";
 import { PendingInvites } from "@/components/organizations/PendingInvites";
+import { pillButton, Badge } from "@/components/organizations/ui";
 import { mainSiteUrl } from "@/lib/site-urls";
 import { useOrganizations } from "@/components/organizations/useOrganizations";
 import type { OrgRole } from "@/lib/organizations";
@@ -45,14 +46,14 @@ export function OrganizationsHub() {
     } else if (single) {
       router.replace(`/${firstSlug}`);
     } else if (noAccess) {
-      // Backstage es solo para quien tiene organización o permiso (se concede desde base de datos).
-      window.location.replace(mainSiteUrl("/"));
+      // Backstage es solo para quien tiene organización o permiso: la landing explica cómo conseguirlo.
+      window.location.replace(mainSiteUrl("/backstage"));
     }
   }, [state.status, single, noAccess, firstSlug, router]);
 
   if (state.status === "error") {
     return (
-      <p className="px-6 py-40 text-center text-muted">{t("orgs.loadError")}</p>
+      <p className="px-6 py-40 text-center text-ink-2">{t("orgs.loadError")}</p>
     );
   }
   if (state.status !== "ready" || single || noAccess)
@@ -70,11 +71,11 @@ export function OrganizationsHub() {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center py-16 text-center">
         <PendingInvites invites={invites} />
-        <h1 className="font-display text-5xl font-semibold leading-[1.05] text-white sm:text-6xl">
+        <h1 className="font-display text-5xl font-semibold leading-[1.05] text-ink sm:text-6xl">
           {t("orgs.welcomeLead")}
-          <span className="text-white/45">{t("orgs.welcomeAccent")}</span>
+          <span className="text-ink-3">{t("orgs.welcomeAccent")}</span>
         </h1>
-        <p className="mt-5 max-w-md text-lg text-white/55">
+        <p className="mt-5 max-w-md text-lg text-ink-2">
           {t("orgs.welcomeText")}
         </p>
         <Link href="/new" className="mt-10">
@@ -90,50 +91,46 @@ export function OrganizationsHub() {
   return (
     <div className="mx-auto w-full max-w-xl">
       <PendingInvites invites={invites} />
-      <h1 className="font-display text-3xl font-semibold text-white">
+      <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
         {t("orgs.pickTitle")}
       </h1>
-      <p className="mt-2 text-white/55">{t("orgs.pickSubtitle")}</p>
-      <ul className="mt-8 flex flex-col gap-3">
+      <p className="mt-2 text-ink-2">{t("orgs.pickSubtitle")}</p>
+      <ul className="mt-8 divide-y divide-hairline overflow-hidden rounded-card bg-surface shadow-card">
         {orgs.map((m) => (
           <li key={m.organizationId}>
             <Link
               href={`/${m.organization.slug}`}
-              className="group flex items-center gap-5 rounded-[32px] bg-raised p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-[background-color,transform] duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--bg-raised),white_5%)] active:scale-[0.985] active:bg-[color-mix(in_srgb,var(--bg-raised),white_8%)]"
+              className="group flex items-center gap-4 px-4 py-4 sm:px-5 transition-[background-color,transform] duration-200 ease-out hover:bg-fill-1 active:bg-fill-2"
             >
-              <OrgAvatar org={m.organization} size={64} />
+              <OrgAvatar org={m.organization} size={48} />
               <span className="flex min-w-0 flex-1 flex-col gap-1.5 leading-tight">
-                <span className="font-display text-xl font-semibold text-white">
+                <span className="flex text-base font-semibold text-ink">
                   <OrgName org={m.organization} />
                 </span>
                 <span className="flex min-w-0 items-center gap-2 text-sm">
-                  <span className="truncate text-white/45">
+                  <span className="truncate text-ink-3">
                     @{m.organization.slug}
-                  </span>
-                  <span className="shrink-0 rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-white/70">
-                    {t(`orgs.role.${m.role as OrgRole}`)}
                   </span>
                 </span>
               </span>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-white/45 transition-[transform,background-color,color] duration-200 group-hover:translate-x-0.5 group-hover:bg-white/[0.14] group-hover:text-white">
-                <ArrowRightIcon className="h-[18px] w-[18px]" />
-              </span>
+              <Badge>{t(`orgs.role.${m.role as OrgRole}`)}</Badge>
+              <ChevronRightIcon
+                aria-hidden
+                className="h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5"
+              />
             </Link>
           </li>
         ))}
       </ul>
       {limitReached && state.status === "ready" ? (
-        <p className="mt-6 text-sm text-white/55">
+        <p className="mt-6 text-sm text-ink-2">
           {t("orgs.limitReached", {
             owned: state.ownedOrganizations,
             max: state.maxOrganizations,
           })}
         </p>
       ) : canCreate ? (
-        <Link
-          href="/new"
-          className="mt-6 inline-flex h-11 items-center rounded-full border border-white/15 px-5 text-sm text-white/80 transition-colors hover:border-white/50 hover:text-white"
-        >
+        <Link href="/new" className={`${pillButton} mt-6`}>
           {t("orgs.createAnother")}
         </Link>
       ) : null}

@@ -8,9 +8,13 @@ import { TicketIcon } from "@/components/icons/solar";
 import { Dialog, Switch } from "@/components/organizations/promoters-ui";
 import { TicketTemplateEditor } from "@/components/organizations/TicketTemplateEditor";
 import {
-  dangerButton,
   pillButton,
   primaryButton,
+  dangerButton,
+  quietDangerButton,
+  Badge,
+  EmptyState,
+  LoadError,
 } from "@/components/organizations/ui";
 import { catalogErrorKey, type TicketTemplate } from "@/lib/catalog";
 import { orgFetch } from "@/lib/org-api";
@@ -93,31 +97,28 @@ export function TicketTemplatesList() {
       <Flash message={message} />
 
       {!allowed ? (
-        <p className="text-white/55">{t("orgs.cat.tk.noAccess")}</p>
+        <p className="text-ink-2">{t("orgs.cat.tk.noAccess")}</p>
       ) : failed ? (
-        <p className="rounded-3xl bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] p-6 text-center text-white/55">
-          {t("orgs.cat.err.generic")}
-        </p>
+        <LoadError>{t("orgs.cat.err.generic")}</LoadError>
       ) : !items ? (
         <TemplateRowsSkeleton rows={3} />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border border-dashed border-white/15 px-6 py-16 text-center">
-          <p className="font-display text-2xl font-semibold text-white">
-            {t("orgs.cat.tk.empty")}
-          </p>
-          <p className="mt-2 max-w-sm text-white/55">
-            {t("orgs.cat.tk.emptyText")}
-          </p>
-          <button
-            type="button"
-            className={`${primaryButton} mt-6`}
-            onClick={() => setEditor({})}
-          >
-            {t("orgs.cat.tk.create")}
-          </button>
-        </div>
+        <EmptyState
+          Icon={TicketIcon}
+          title={t("orgs.cat.tk.empty")}
+          text={t("orgs.cat.tk.emptyText")}
+          action={
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => setEditor({})}
+            >
+              {t("orgs.cat.tk.create")}
+            </button>
+          }
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y divide-hairline overflow-hidden rounded-card bg-surface shadow-card">
           {items.map((item) => {
             const chips = [
               item.type ? t(`orgs.cat.type.${item.type}`) : null,
@@ -129,32 +130,27 @@ export function TicketTemplatesList() {
             return (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[28px] bg-raised p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] sm:px-5"
+                className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6"
               >
                 <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-white/20 to-white/[0.05] text-white transition-opacity ${item.isActive ? "" : "opacity-40"}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-fill-2 text-ink-2 transition-opacity ${item.isActive ? "" : "opacity-40"}`}
                 >
                   <TicketIcon aria-hidden className="h-5 w-5" />
                 </span>
                 <span
                   className={`flex min-w-0 flex-1 basis-48 flex-col gap-1.5 transition-opacity ${item.isActive ? "" : "opacity-50"}`}
                 >
-                  <span className="truncate text-[17px] font-semibold tracking-[-0.015em] text-white">
+                  <span className="truncate text-base font-semibold tracking-[-0.01em] text-ink">
                     {item.name}
                   </span>
                   <span className="flex flex-wrap gap-1.5">
                     {chips.map((c) => (
-                      <span
-                        key={c}
-                        className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[12px] text-white/60"
-                      >
-                        {c}
-                      </span>
+                      <Badge key={c}>{c}</Badge>
                     ))}
                   </span>
                 </span>
                 <span
-                  className={`text-[22px] font-semibold tracking-[-0.03em] tabular-nums text-white transition-opacity ${item.isActive ? "" : "opacity-50"}`}
+                  className={`font-display min-w-20 text-right text-xl font-semibold tracking-[-0.02em] tabular-nums text-ink transition-opacity ${item.isActive ? "" : "opacity-50"}`}
                 >
                   {item.salesMode === "RELEASES"
                     ? t("orgs.cat.tk.releases")
@@ -172,7 +168,7 @@ export function TicketTemplatesList() {
                 />
                 {confirm === item.id ? (
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-white/60">
+                    <span className="text-xs text-ink-2">
                       {t("orgs.cat.tk.deleteConfirm", { name: item.name })}
                     </span>
                     <button
@@ -202,7 +198,7 @@ export function TicketTemplatesList() {
                     </button>
                     <button
                       type="button"
-                      className={dangerButton}
+                      className={quietDangerButton}
                       onClick={() => setConfirm(item.id)}
                     >
                       {t("orgs.cat.tk.delete")}

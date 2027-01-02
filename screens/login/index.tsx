@@ -106,11 +106,11 @@ export function LoginScreen({
     setResent(false);
   };
 
-  // Conserva a dónde se iba (`?next=`) al pasar por recuperar contraseña.
-  const keepSearch = (event: MouseEvent) => {
+  // Conserva a dónde se iba (`?next=`) al pasar por recuperar contraseña o entre entrar y registrarse.
+  const keepSearch = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || !window.location.search) return;
     event.preventDefault();
-    router.push(`/login/reset${window.location.search}`);
+    router.push(`${event.currentTarget.pathname}${window.location.search}`);
   };
 
   const onGoogle = async (idToken: string) => {
@@ -253,6 +253,7 @@ export function LoginScreen({
             {t(signup ? "signup.haveAccount" : "login.newHere")}{" "}
             <Link
               href={signup ? "/login" : "/signup"}
+              onClick={keepSearch}
               className="text-white underline-offset-4 hover:underline"
             >
               {t(signup ? "signup.loginLink" : "login.signupLink")}

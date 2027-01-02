@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { SwitchRow } from "@/components/organizations/promoters-ui";
-import { Notice, primaryButton } from "@/components/organizations/ui";
+import {
+  primaryButton,
+  inputClass,
+  Notice,
+  LoadError,
+} from "@/components/organizations/ui";
 import {
   parsePolicyHours,
   type RefundCall,
@@ -40,7 +45,7 @@ export function RefundPolicyCard({
     };
   }, [call, t]);
 
-  if (!saved) return error ? <Notice tone="error">{error}</Notice> : null;
+  if (!saved) return error ? <LoadError>{error}</LoadError> : null;
 
   const parsed = parsePolicyHours(hours);
   const next = accepts ? parsed : saved.deadlineHours;
@@ -63,12 +68,12 @@ export function RefundPolicyCard({
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-[28px] bg-raised p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+    <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card sm:p-7">
       <div>
-        <h2 className="text-[17px] font-semibold text-white">
+        <h2 className="font-display text-[19px] font-semibold tracking-[-0.015em] text-ink">
           {t("orgs.rf.policy.title")}
         </h2>
-        <p className="mt-1 text-sm text-white/50">
+        <p className="mt-1 text-sm leading-6 text-ink-2">
           {t("orgs.rf.policy.intro")}
         </p>
       </div>
@@ -82,7 +87,7 @@ export function RefundPolicyCard({
         }}
       />
       {accepts ? (
-        <label className="flex flex-wrap items-center gap-3 text-sm text-white/70">
+        <label className="flex flex-wrap items-center gap-3 text-sm text-ink-2">
           {t("orgs.rf.policy.deadline")}
           <input
             type="number"
@@ -96,12 +101,14 @@ export function RefundPolicyCard({
               setHours(event.target.value);
               setDone(false);
             }}
-            className="w-24 rounded-2xl bg-white/[0.07] px-4 py-2.5 text-[15px] tabular-nums text-white outline-none ring-1 ring-white/10 focus:ring-white/40 disabled:opacity-50"
+            className={`${inputClass} !w-24 tabular-nums`}
           />
           {t("orgs.rf.policy.hours")}
         </label>
       ) : null}
-      <p className="text-xs text-white/45">{t("orgs.rf.policy.note")}</p>
+      <p className="text-[13px] leading-5 text-ink-3">
+        {t("orgs.rf.policy.note")}
+      </p>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {done ? (
         <Notice tone="success">{t("orgs.rf.policy.saved")}</Notice>

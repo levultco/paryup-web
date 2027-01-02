@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
@@ -24,7 +25,10 @@ import {
   WidgetIcon,
 } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
+import { AccountMenu } from "@/components/organizations/AccountMenu";
+import { BackstageMark } from "@/components/organizations/BackstageFrame";
 import { FourvenuesNotice } from "@/components/organizations/FourvenuesNotice";
+import { revealInScroller } from "@/components/organizations/promoters-ui";
 import { OrgAvatar, OrgName } from "@/components/organizations/OrgAvatar";
 import { useOrganizations } from "@/components/organizations/useOrganizations";
 import {
@@ -33,6 +37,7 @@ import {
   type OrganizationContext,
   type OrganizationProfile,
 } from "@/lib/organizations";
+import { pillButton } from "@/components/organizations/ui";
 import { ShellSkeletonView } from "@/components/organizations/skeletons";
 
 type OrgValue = {
@@ -60,35 +65,49 @@ export function useOrg() {
 
 const NAV: readonly {
   key: string;
+  group: "activity" | "organization";
   segment: string;
   Icon: typeof UsersGroupIcon;
   permission?: string;
   /** Sección solo con esta capacidad (catálogo nativo no existe en FOURVENUES). */
   capability?: keyof OrgCapabilities;
 }[] = [
-  { key: "overview", segment: "", Icon: WidgetIcon },
-  { key: "events", segment: "/events", Icon: CalendarIcon },
+  { key: "overview", group: "activity", segment: "", Icon: WidgetIcon },
+  { key: "events", group: "activity", segment: "/events", Icon: CalendarIcon },
   {
     key: "catalog",
+    group: "activity",
     segment: "/catalog",
     Icon: LayersIcon,
     capability: "nativeTicketing",
   },
-  { key: "profile", segment: "/profile", Icon: PenIcon },
-  { key: "team", segment: "/team", Icon: UsersGroupIcon },
+  {
+    key: "refunds",
+    group: "activity",
+    segment: "/refunds",
+    Icon: UndoIcon,
+    permission: "refunds:view",
+  },
+  { key: "profile", group: "organization", segment: "/profile", Icon: PenIcon },
+  {
+    key: "team",
+    group: "organization",
+    segment: "/team",
+    Icon: UsersGroupIcon,
+  },
   {
     key: "promoters",
+    group: "organization",
     segment: "/promoters",
     Icon: SpeakerIcon,
     permission: "promoters:manage",
   },
   {
-    key: "refunds",
-    segment: "/refunds",
-    Icon: UndoIcon,
-    permission: "refunds:view",
+    key: "settings",
+    group: "organization",
+    segment: "/settings",
+    Icon: SettingsIcon,
   },
-  { key: "settings", segment: "/settings", Icon: SettingsIcon },
 ];
 
 export function OrgShell({
@@ -100,6 +119,14 @@ export function OrgShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const mobileNav = useRef<HTMLElement>(null);
+  const attachMobileNav = useCallback((node: HTMLElement | null) => {
+    mobileNav.current = node;
+    revealInScroller(node, "[aria-current=page]");
+  }, []);
+  useEffect(() => {
+    revealInScroller(mobileNav.current, "[aria-current=page]");
+  }, [pathname]);
   const { status } = useAuth();
   const { t } = useI18n();
   const access = useOrganizations();
@@ -155,9 +182,9 @@ export function OrgShell({
     if (m?.role !== "OWNER" && m?.role !== "MANAGER") return null;
     if (m?.backstagePlanStatus === "LIMITED") {
       return (
-        <div className="mb-6 rounded-[20px] bg-[#3a1c1c] px-5 py-4 text-sm text-red-100">
-          <p className="font-medium">Tu plan está en modo limitado</p>
-          <p className="mt-1 text-red-100/70">
+        <div className="mb-6 rounded-inset bg-negative-soft px-5 py-4 text-sm leading-6 text-ink-2">
+          <p className="font-medium text-negative">Tu plan está en modo limitado</p>
+          <p className="mt-1">
             No se pudo cobrar la suscripción. No puedes crear eventos nuevos ni
             usar promotores, pero tus datos y lo ya vendido siguen intactos.
             Actualiza tu método de pago para recuperar todo.
@@ -175,10 +202,10 @@ export function OrgShell({
       // Durante la prueba el detalle vive en Ajustes; aquí solo avisa al propietario al final.
       if (m.role !== "OWNER" || days > 7) return null;
       return (
-        <div className="mb-6 rounded-[20px] bg-white/[0.06] px-5 py-3 text-sm text-white/70">
+        <div className="mb-6 rounded-inset bg-fill-1 px-5 py-3 text-sm text-ink-2">
           Prueba de Backstage: te {days === 1 ? "queda 1 día" : `quedan ${days} días`}.
           Revisa tu suscripción en{" "}
-          <Link href={`/${slug}/settings`} className="underline underline-offset-2 hover:text-white">
+          <Link href={`/${slug}/settings`} className="underline underline-offset-2 hover:text-ink">
             Ajustes
           </Link>
           .
@@ -210,14 +237,14 @@ export function OrgShell({
     if (state === "loading") return <ShellSkeletonView />;
     return (
       <div className="px-6 py-32 text-center">
-        <p className="text-muted">
+        <p className="text-ink-2">
           {state === "notFound"
             ? t("orgs.panel.notFound")
             : t("orgs.loadError")}
         </p>
         <Link
           href="/?all=1"
-          className="mt-6 inline-flex h-11 items-center rounded-full border border-white/15 px-5 text-sm text-white/80 hover:border-white/50"
+          className={`${pillButton} mt-6`}
         >
           {t("orgs.title")}
         </Link>
@@ -241,67 +268,135 @@ export function OrgShell({
     access.status === "ready" &&
     (access.organizations.length > 1 || access.canCreateOrganization);
 
+  const items = NAV.filter(isVisible).map((n) => {
+    const href = `${base}${n.segment}`;
+    return {
+      ...n,
+      href,
+      label: t(`orgs.nav.${n.key}`),
+      active: n.segment === "" ? pathname === base : pathname.startsWith(href),
+    };
+  });
+  const groups = (["activity", "organization"] as const).map((id) => ({
+    id,
+    items: items.filter((n) => n.group === id),
+  }));
+  const identity = (
+    <>
+      <OrgAvatar org={value.org} size={36} />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="flex text-sm font-semibold text-ink">
+          <OrgName org={value.org} />
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-ink-3">
+          @{value.org.slug}
+        </span>
+      </span>
+    </>
+  );
+  const switcher = canSwitch ? (
+    <Link
+      href="/?all=1"
+      title={t("orgs.panel.switch")}
+      aria-label={`${value.org.name}. ${t("orgs.panel.switch")}`}
+      className="flex min-w-0 items-center gap-3 rounded-inset p-2 transition-colors hover:bg-fill-2 active:bg-fill-3 lg:bg-fill-1"
+    >
+      {identity}
+      <ChevronsUpDown
+        aria-hidden
+        strokeWidth={1.5}
+        className="mr-1 h-4 w-4 shrink-0 text-ink-3"
+      />
+    </Link>
+  ) : (
+    <div className="flex min-w-0 items-center gap-3 rounded-inset p-2 lg:bg-fill-1">
+      {identity}
+    </div>
+  );
+
   return (
     <OrgContext value={value}>
-      <div className="org-panel flex flex-col gap-6 lg:flex-row lg:gap-12">
-        <aside className="lg:sticky lg:top-32 lg:w-64 lg:shrink-0 lg:self-start">
-          <div className="flex items-center gap-3 rounded-[28px] bg-raised p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
-            <OrgAvatar org={value.org} size={44} />
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="font-display truncate text-[15px] font-semibold text-white">
-                <OrgName org={value.org} />
-              </span>
-              <span className="truncate text-xs text-white/45">
-                @{value.org.slug}
-              </span>
-            </span>
+      <div className="lg:flex">
+        <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-1.5rem)] w-[264px] shrink-0 flex-col rounded-panel bg-sidebar p-3 shadow-card lg:flex">
+          <Link href={base} className="mx-2 mb-4 mt-2 w-fit rounded-tile">
+            <BackstageMark />
+          </Link>
+          {switcher}
+          <nav
+            aria-label={t("orgs.nav.label")}
+            className="bs-scroll -mx-1 mt-5 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1 pb-4"
+          >
+            {groups.map((g) => (
+              <div key={g.id}>
+                <p className="mb-1.5 px-3 text-xs font-medium text-ink-3">
+                  {t(`orgs.nav.group.${g.id}`)}
+                </p>
+                <ul className="flex flex-col gap-0.5">
+                  {g.items.map(({ key, href, label, active, Icon }) => (
+                    <li key={key}>
+                      <Link
+                        href={href}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex h-10 items-center gap-3 rounded-field px-3 text-sm transition-[background-color,color,box-shadow] duration-150 ${
+                          active
+                            ? "bg-selected font-medium text-ink shadow-thumb"
+                            : "text-ink-2 hover:bg-fill-1 hover:text-ink active:bg-fill-2"
+                        }`}
+                      >
+                        <Icon
+                          aria-hidden
+                          className={`h-[18px] w-[18px] shrink-0 ${active ? "text-accent-ink" : ""}`}
+                        />
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+          <div className="border-t border-hairline pt-2">
+            <AccountMenu variant="sidebar" />
+          </div>
+        </aside>
+
+        <div className="bs-material sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+          <div className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-6">
+            <div className="min-w-0">{switcher}</div>
+            <AccountMenu variant="bar" />
           </div>
           <nav
-            aria-label={t("orgs.title")}
-            className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1 lg:flex-col lg:overflow-visible"
+            ref={attachMobileNav}
+            aria-label={t("orgs.nav.label")}
+            className="flex gap-1 overflow-x-auto px-3 pb-2.5 pt-2 [scrollbar-width:none] sm:px-6"
           >
-            {NAV.filter(isVisible).map(
-              ({ key, segment, Icon }) => {
-                const href = `${base}${segment}`;
-                const active =
-                  segment === ""
-                    ? pathname === base
-                    : pathname.startsWith(href);
-                return (
-                  <Link
-                    key={key}
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex shrink-0 items-center gap-3 rounded-full px-4 py-3 text-sm transition-colors ${
-                      active
-                        ? "bg-[#f4efe6] font-medium text-[#1b1916]"
-                        : "text-white/60 hover:bg-white/[0.07] hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
-                    {t(`orgs.nav.${key}`)}
-                  </Link>
-                );
-              },
-            )}
+            {items.map(({ key, href, label, active, Icon }) => (
+              <Link
+                key={key}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm transition-colors ${
+                  active
+                    ? "bg-selected font-medium text-ink shadow-thumb"
+                    : "text-ink-2 active:bg-fill-2"
+                }`}
+              >
+                <Icon
+                  aria-hidden
+                  className={`h-4 w-4 ${active ? "text-accent-ink" : ""}`}
+                />
+                {label}
+              </Link>
+            ))}
           </nav>
-          {canSwitch ? (
-            <Link
-              href="/?all=1"
-              className="switch-org group mt-3 inline-flex h-11 items-center gap-2.5 rounded-full px-5 text-sm font-medium text-white/75 transition-[color,transform] duration-200 hover:text-white active:scale-[0.97]"
-            >
-              <ArrowLeftRight
-                aria-hidden
-                className="h-4 w-4 text-white/50 transition-[transform,color] duration-300 group-hover:rotate-180 group-hover:text-white"
-              />
-              {t("orgs.panel.switch")}
-            </Link>
-          ) : null}
-        </aside>
-        <div className="min-w-0 flex-1">
-          {planNotice}
-          {blocked ? <FourvenuesNotice kind="pending" /> : children}
         </div>
+
+        <main className="min-w-0 flex-1 px-4 pb-24 pt-7 sm:px-6 lg:px-10 lg:pt-10 xl:px-12">
+          <div className="mx-auto w-full max-w-[1240px]">
+            {planNotice}
+            {blocked ? <FourvenuesNotice kind="pending" /> : children}
+          </div>
+        </main>
       </div>
     </OrgContext>
   );

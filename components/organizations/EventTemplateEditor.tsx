@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Card, pillButton, primaryButton } from "@/components/organizations/ui";
+import { BackLink, Card, pillButton, primaryButton, inputClass, Field } from "@/components/organizations/ui";
 import {
   catalogErrorKey,
   type EventTemplate,
@@ -21,28 +20,6 @@ import { ImageSlot } from "@/components/organizations/image-slot";
 import { Flash } from "@/components/organizations/flash";
 import { VenueAddress } from "@/components/organizations/VenueAddress";
 import { VenuePicker } from "@/components/organizations/VenuePicker";
-import { ArrowLeftIcon } from "@/components/icons/solar";
-
-const input =
-  "w-full rounded-xl bg-white/[0.07] px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50";
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string | null;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex flex-col gap-2 text-[13px] font-medium text-white/50">
-      {label}
-      {children}
-      {error ? <span className="text-xs text-red-400">{error}</span> : null}
-    </label>
-  );
-}
 
 export function EventTemplateEditor({
   templateId,
@@ -218,7 +195,7 @@ export function EventTemplateEditor({
   if (loadError) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <p className="text-white/55">{t("orgs.cat.ed.loadError")}</p>
+        <p className="text-ink-2">{t("orgs.cat.ed.loadError")}</p>
         <Link href={base} className={pillButton}>
           {t("orgs.cat.ed.back")}
         </Link>
@@ -230,14 +207,8 @@ export function EventTemplateEditor({
     <div className={`flex flex-col gap-6 ${onDone ? "" : "max-w-3xl"}`}>
       {onDone ? null : (
         <>
-          <Link
-            href={base}
-            className="inline-flex w-fit items-center gap-1 text-sm text-white/50 transition-colors hover:text-white"
-          >
-            <ArrowLeftIcon aria-hidden className="h-4 w-4" />
-            {t("orgs.cat.ed.back")}
-          </Link>
-          <h1 className="font-display text-4xl font-semibold text-white">
+          <BackLink href={base}>{t("orgs.cat.ed.back")}</BackLink>
+          <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.025em] text-ink">
             {isEdit ? t("orgs.cat.et.editTitle") : t("orgs.cat.et.newTitle")}
           </h1>
         </>
@@ -247,7 +218,7 @@ export function EventTemplateEditor({
         <div className="flex flex-col gap-5">
           <Field label={t("orgs.cat.et.templateName")} error={errors.name}>
             <input
-              className={input}
+              className={inputClass}
               value={templateName}
               maxLength={120}
               disabled={!allowed}
@@ -256,7 +227,7 @@ export function EventTemplateEditor({
           </Field>
           <Field label={t("orgs.cat.et.eventName")}>
             <input
-              className={input}
+              className={inputClass}
               value={eventName}
               maxLength={120}
               disabled={!allowed}
@@ -265,7 +236,7 @@ export function EventTemplateEditor({
           </Field>
           <Field label={t("orgs.ed.description")}>
             <textarea
-              className={`${input} min-h-24 resize-y`}
+              className={`${inputClass} min-h-24 resize-y`}
               value={description}
               maxLength={5000}
               disabled={!allowed}
@@ -273,7 +244,7 @@ export function EventTemplateEditor({
             />
           </Field>
           <div>
-            <p className="mb-2 text-sm text-white/55">
+            <p className="mb-2 text-sm text-ink-2">
               {t("orgs.cat.et.image")}
             </p>
             <ImageSlot
@@ -321,7 +292,7 @@ export function EventTemplateEditor({
           <Field label={t("orgs.cat.et.startTime")}>
             <input
               type="time"
-              className={input}
+              className={inputClass}
               value={startTime}
               disabled={!allowed}
               onChange={(e) => setStartTime(e.target.value)}
@@ -330,7 +301,7 @@ export function EventTemplateEditor({
           <Field label={t("orgs.cat.et.endTime")}>
             <input
               type="time"
-              className={input}
+              className={inputClass}
               value={endTime}
               disabled={!allowed}
               onChange={(e) => setEndTime(e.target.value)}
@@ -341,7 +312,7 @@ export function EventTemplateEditor({
 
       <Card title={t("orgs.cat.et.tickets")}>
         {tickets.length === 0 ? (
-          <p className="text-sm text-white/45">{t("orgs.cat.et.noTickets")}</p>
+          <p className="text-sm text-ink-3">{t("orgs.cat.et.noTickets")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {tickets.map((tpl) => (
@@ -350,7 +321,7 @@ export function EventTemplateEditor({
                   label={
                     <>
                       {tpl.name}
-                      <span className="ml-2 text-xs text-white/40">
+                      <span className="ml-2 text-xs text-ink-3">
                         {tpl.type ? t(`orgs.cat.type.${tpl.type}`) : ""}
                       </span>
                     </>
@@ -378,7 +349,7 @@ export function EventTemplateEditor({
         >
           <button
             type="button"
-            className={`${primaryButton} ${onDone ? "pointer-events-auto w-full shadow-[0_10px_30px_rgba(0,0,0,0.55)]" : ""}`}
+            className={`${primaryButton} ${onDone ? "pointer-events-auto w-full !h-11 shadow-[0_12px_32px_rgb(0_0_0/0.5)]" : ""}`}
             disabled={saving}
             aria-busy={saving}
             onClick={save}

@@ -128,20 +128,20 @@ export function Select<T extends string>({
         disabled={disabled}
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKey}
-        className={`flex items-center justify-between gap-2 bg-white/[0.07] text-left ${
+        className={`flex items-center justify-between gap-2 text-left ${
           size === "sm"
-            ? "h-10 rounded-full pl-4 pr-3 text-sm"
-            : "h-11 rounded-xl px-3.5 text-[15px]"
-        } outline-none transition-[background-color,transform] duration-100 hover:bg-white/[0.1] focus-visible:ring-2 focus-visible:ring-white/30 active:scale-[0.985] disabled:opacity-40 ${className}`}
+            ? "h-10 rounded-full pl-4 pr-3 text-sm font-medium"
+            : "h-11 rounded-field px-3.5 text-[15px]"
+        } outline-none transition-[background-color,box-shadow] duration-150 focus-visible:shadow-[0_0_0_2px_var(--bs-accent)] ${open ? "bg-fill-3" : "bg-fill-2 hover:bg-fill-3"} disabled:opacity-40 ${className}`}
       >
         <span
-          className={`truncate ${selected && !(dimEmpty && value === "") ? "text-white" : "text-white/35"}`}
+          className={`truncate ${selected && !(dimEmpty && value === "") ? "text-ink" : "text-ink-3"}`}
         >
           {selected?.label ?? placeholder ?? label}
         </span>
         <ArrowDownIcon
           aria-hidden
-          className={`h-4 w-4 shrink-0 text-white/40 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-ink-3 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && rect
@@ -151,7 +151,7 @@ export function Select<T extends string>({
               id={id}
               role="listbox"
               aria-label={label}
-              className="fixed z-[3000] max-h-64 overflow-y-auto rounded-2xl bg-[#1c1c1e]/85 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl backdrop-saturate-150 transition-[opacity,transform] duration-200 motion-reduce:transition-none"
+              className="fixed z-[3000] max-h-64 overflow-y-auto bs-material bs-scroll rounded-inset bg-elevated/90 p-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150 transition-[opacity,transform] duration-200 motion-reduce:transition-none"
               style={{
                 left: rect.left,
                 minWidth: rect.width,
@@ -173,15 +173,15 @@ export function Select<T extends string>({
                   aria-selected={o.value === value}
                   onPointerEnter={() => setActive(i)}
                   onClick={() => pick(o)}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-[15px] text-white transition-colors ${
-                    i === active ? "bg-white/[0.12]" : ""
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-[15px] text-ink transition-colors ${
+                    i === active ? "bg-fill-3" : ""
                   }`}
                 >
                   <span className="truncate">{o.label}</span>
                   {o.value === value ? (
                     <CheckIcon
                       aria-hidden
-                      className="h-4 w-4 shrink-0 text-white/80"
+                      className="h-4 w-4 shrink-0 text-accent-ink"
                     />
                   ) : null}
                 </li>

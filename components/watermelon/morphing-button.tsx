@@ -56,10 +56,10 @@ export function MorphingButton({
         transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.5 }}
       >
         <motion.div
-          className={`absolute right-0 top-0 z-30 flex items-start overflow-hidden rounded-[28px] transition-[background-color,box-shadow] duration-300 ease-out ${
+          className={`absolute right-0 top-0 z-30 flex items-start overflow-hidden rounded-card transition-[background-color,box-shadow] duration-300 ease-out ${
             open
-              ? "bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_24px_60px_rgba(0,0,0,0.55)]"
-              : "bg-[#f4efe6] shadow-none hover:bg-white"
+              ? "bg-elevated shadow-pop"
+              : "bg-solid shadow-none hover:bg-solid-hover"
           }`}
           animate={{
             width: bounds.width > 0 ? bounds.width : "auto",
@@ -96,12 +96,12 @@ export function MorphingButton({
                     animate={{ opacity: 1, y: 0 }}
                     transition={reduce ? { duration: 0 } : { delay: 0.1, type: "spring", bounce: 0, duration: 0.4 }}
                   >
-                    <h2 className="font-display text-lg font-semibold text-white">{title}</h2>
+                    <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
                     <button
                       type="button"
                       aria-label={closeLabel}
                       onClick={() => onOpenChange(false)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-white/70 transition-[background-color,color,transform] duration-100 hover:bg-white/[0.14] hover:text-white active:scale-[0.94]"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fill-2 text-ink-2 transition-[background-color,color,transform] duration-100 hover:bg-fill-3 hover:text-ink active:scale-[0.94]"
                     >
                       <CloseIcon className="h-4 w-4" />
                     </button>

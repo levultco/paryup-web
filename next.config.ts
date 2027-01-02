@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  allowedDevOrigins: ["web-dev.paryup.com", "backstage-web-dev.paryup.com"],
   // Ninguna otra web puede incrustar la nuestra en un marco para provocar clics (clickjacking).
   headers: async () => [
     {

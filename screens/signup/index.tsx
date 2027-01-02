@@ -11,6 +11,7 @@ import { useI18n } from "@/components/i18n/LocaleProvider";
 import { FloatingInput } from "@/components/watermelon/floating-input";
 import { CodeField, ResendCode } from "@/components/auth/CodeField";
 import { ShimmerButton } from "@/components/watermelon/shimmer-button";
+import { backstageHostFor, mainReturnPath } from "@/lib/backstage-host";
 import { postJson as post } from "@/lib/post-json";
 import {
   USERNAME_REGEX,
@@ -30,15 +31,13 @@ function destinationUrl(): string {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get("next");
   if (params.get("to") !== "backstage") {
-    // Enlace de activación de Backstage: única página de la web principal a la que se vuelve.
-    return raw?.startsWith("/backstage/activar?") ? raw : "/";
+    return mainReturnPath(raw);
   }
   const next = raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
   if (process.env.NODE_ENV !== "production") {
     return `/api/session/handoff?next=${encodeURIComponent(next)}`;
   }
-  const host = window.location.host.replace(/^www\./i, "");
-  return `${window.location.protocol}//backstage.${host}${next}`;
+  return `${window.location.protocol}//${backstageHostFor(window.location.host)}${next}`;
 }
 
 /** Pasos pendientes de la cuenta, derivados siempre del backend: recupera un registro interrumpido. */
@@ -47,7 +46,8 @@ export function SignupContinueScreen() {
   const { user, status, updateUser } = useAuth();
 
   useEffect(() => {
-    if (status === "unauthenticated") router.replace("/login");
+    if (status === "unauthenticated")
+      router.replace(`/login${window.location.search}`);
   }, [status, router]);
 
   const step = user ? nextSignupStep(user) : null;

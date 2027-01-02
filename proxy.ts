@@ -11,25 +11,9 @@ import {
   panelRewrite,
 } from "@/lib/backstage-host";
 import { backstageVerdict } from "@/lib/backstage-access";
+import { openDuringWaitlist } from "@/lib/waitlist-gate";
 
 const PREVIEW_COOKIE = "paryup_preview";
-
-// Textos legales: siempre públicos (los enlaza la app y las tiendas), incluso en modo lista de espera.
-const PUBLIC_PATHS = [
-  "/terms",
-  "/privacy",
-  "/legal",
-  "/cookies",
-  "/community-guidelines",
-  // Vuelta de la pasarela de Fourvenues (FV-F5): Fourvenues redirige aquí aunque la web esté en
-  // lista de espera; la página no muestra datos y su API solo da un estado mínimo con token.
-  "/checkout/fourvenues/return",
-  "/checkout/fourvenues/error",
-  "/api/external/fourvenues/return-status",
-];
-
-// Enlace personal «añádeme en ParyUp»: lo abre quien aún no tiene la app.
-const FRIEND_LINK = /^\/u\/[\w-]{8,32}$/;
 
 /** Control de acceso (lista de espera). */
 function gate(request: NextRequest) {
@@ -66,14 +50,8 @@ function gate(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (
-    pathname === "/waitlist" ||
-    pathname.startsWith("/api/waitlist") ||
-    PUBLIC_PATHS.includes(pathname) ||
-    FRIEND_LINK.test(pathname)
-  ) {
-    return NextResponse.next();
-  }
+  const host = request.headers.get("host") ?? request.nextUrl.host;
+  if (openDuringWaitlist(host, pathname, searchParams)) return NextResponse.next();
 
   return NextResponse.redirect(new URL("/waitlist", request.url));
 }
@@ -123,14 +101,14 @@ export async function proxy(request: NextRequest) {
       return NextResponse.rewrite(handoff, { request: { headers } });
     }
     // Control de acceso en el servidor, antes de servir nada (HTML, RSC y datos): Backstage es solo
-    // para quien tiene organización o permiso. Sin acceso se sale a la web principal.
+    // para quien tiene organización o permiso. Sin acceso se sale a su landing, que explica qué es.
     const verdict = await backstageVerdict(request.cookies.get("paryup_session")?.value);
     if (verdict !== "ok") {
       const exit = request.nextUrl.clone();
       exit.pathname = "/api/session/backstage-exit";
       // El motivo viaja en una cabecera: la ruta reescrita ve la URL original, no la nueva.
       const headers = new Headers(request.headers);
-      headers.set("x-backstage-exit", verdict === "denied" ? "home" : verdict);
+      headers.set("x-backstage-exit", verdict === "denied" ? "landing" : verdict);
       return NextResponse.rewrite(exit, { request: { headers } });
     }
     const url = request.nextUrl.clone();

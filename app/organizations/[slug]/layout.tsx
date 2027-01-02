@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { Header } from "@/screens/header";
 import { OrgShell } from "@/components/organizations/OrgShell";
 
 // Panel con sesión y datos cargados en cliente: no hay shell estático que validar.
@@ -31,15 +30,10 @@ export default function OrganizationLayout({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <>
+    <div className="bs-app min-h-dvh">
       <Suspense fallback={null}>
-        <Header />
+        <Shell params={params}>{children}</Shell>
       </Suspense>
-      <main className="mx-auto w-full max-w-[1400px] px-[clamp(1.25rem,3vw,3.5rem)] pb-28 pt-28 md:pt-36">
-        <Suspense fallback={null}>
-          <Shell params={params}>{children}</Shell>
-        </Suspense>
-      </main>
-    </>
+    </div>
   );
 }

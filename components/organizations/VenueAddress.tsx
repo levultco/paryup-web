@@ -34,22 +34,18 @@ export function VenueAddress({
 }) {
   const { t } = useI18n();
   const link =
-    "text-[13px] text-white/60 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white";
+    "text-[13px] text-ink-2 underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-ink";
   return (
     <div>
       {name || address ? (
         <>
-          <p className="text-[15px] font-medium text-white">
-            {name || address}
-          </p>
+          <p className="text-[15px] font-medium text-ink">{name || address}</p>
           {name && address ? (
-            <p className="mt-1 text-sm text-white/55">{address}</p>
+            <p className="mt-1 text-sm text-ink-2">{address}</p>
           ) : null}
         </>
       ) : (
-        <p className="text-sm text-white/55">
-          {hint ?? t("orgs.venue.pending")}
-        </p>
+        <p className="text-sm text-ink-2">{hint ?? t("orgs.venue.pending")}</p>
       )}
       {onUseVenue || onChoose ? (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -85,7 +81,7 @@ export function VenueAddressRequired({
   const { t } = useI18n();
   return (
     <Card title={t("orgs.ed.needAddressTitle")}>
-      <p className="max-w-prose text-sm text-white/55">
+      <p className="max-w-prose text-sm text-ink-2">
         {t(
           canEditProfile ? "orgs.ed.needAddressBody" : "orgs.ed.needAddressAsk",
         )}

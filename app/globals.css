@@ -9,6 +9,43 @@
   --muted: rgba(255, 255, 255, 0.56);
   --line: rgba(255, 255, 255, 0.1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --bs-canvas: #000000;
+  --bs-sidebar: #0b0c0e;
+  --bs-surface: #121316;
+  --bs-elevated: #1c1e22;
+  --bs-fill-1: rgb(204 216 240 / 0.045);
+  --bs-fill-2: rgb(204 216 240 / 0.085);
+  --bs-fill-3: rgb(204 216 240 / 0.145);
+  --bs-selected: #24272c;
+  --bs-thumb: #363a42;
+  --bs-hairline: rgb(204 216 240 / 0.085);
+  --bs-hairline-strong: rgb(204 216 240 / 0.17);
+  --bs-ink: #f4f5f7;
+  --bs-ink-2: #a9aeb9;
+  --bs-ink-3: #9096a2;
+  --bs-solid: #f5f6f8;
+  --bs-solid-hover: #ffffff;
+  --bs-on-solid: #121316;
+  --bs-accent: #3b82f6;
+  --bs-accent-ink: #7fb0ff;
+  --bs-accent-soft: rgb(59 130 246 / 0.16);
+  --bs-positive: #4cd08a;
+  --bs-positive-soft: rgb(76 208 138 / 0.13);
+  --bs-warning: #f2bd4b;
+  --bs-warning-soft: rgb(242 189 75 / 0.13);
+  --bs-negative: #ff7b74;
+  --bs-negative-soft: rgb(255 105 97 / 0.13);
+  --bs-shadow-card: inset 0 0 0 1px var(--bs-hairline), 0 1px 2px rgb(0 0 0 / 0.18);
+  --bs-shadow-thumb: inset 0 0 0 1px rgb(204 216 240 / 0.08), 0 1px 3px rgb(0 0 0 / 0.35);
+  --bs-shadow-pop: inset 0 0 0 1px var(--bs-hairline-strong), 0 20px 48px -12px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.25);
+}
+
+:root:has(.bs-app) {
+  --bg: var(--bs-canvas);
+  --background: var(--bs-canvas);
+  --bg-raised: var(--bs-surface);
+  --muted: var(--bs-ink-2);
 }
 
 @theme inline {
@@ -20,6 +57,43 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --font-sans: var(--font-sans-body);
+
+  --color-canvas: var(--bs-canvas);
+  --color-sidebar: var(--bs-sidebar);
+  --color-surface: var(--bs-surface);
+  --color-elevated: var(--bs-elevated);
+  --color-fill-1: var(--bs-fill-1);
+  --color-fill-2: var(--bs-fill-2);
+  --color-fill-3: var(--bs-fill-3);
+  --color-selected: var(--bs-selected);
+  --color-thumb: var(--bs-thumb);
+  --color-hairline: var(--bs-hairline);
+  --color-hairline-strong: var(--bs-hairline-strong);
+  --color-ink: var(--bs-ink);
+  --color-ink-2: var(--bs-ink-2);
+  --color-ink-3: var(--bs-ink-3);
+  --color-solid: var(--bs-solid);
+  --color-solid-hover: var(--bs-solid-hover);
+  --color-on-solid: var(--bs-on-solid);
+  --color-accent: var(--bs-accent);
+  --color-accent-ink: var(--bs-accent-ink);
+  --color-accent-soft: var(--bs-accent-soft);
+  --color-positive: var(--bs-positive);
+  --color-positive-soft: var(--bs-positive-soft);
+  --color-warning: var(--bs-warning);
+  --color-warning-soft: var(--bs-warning-soft);
+  --color-negative: var(--bs-negative);
+  --color-negative-soft: var(--bs-negative-soft);
+
+  --radius-tile: 10px;
+  --radius-field: 13px;
+  --radius-inset: 18px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+
+  --shadow-card: var(--bs-shadow-card);
+  --shadow-thumb: var(--bs-shadow-thumb);
+  --shadow-pop: var(--bs-shadow-pop);
 }
 
 html {
@@ -170,11 +244,11 @@ number-flow-react.hide-number::part(integer) {
 
 /* Skeletons: brillo que recorre la forma en lugar de un parpadeo plano. */
 .skeleton {
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--bs-fill-2);
   background-image: linear-gradient(
     100deg,
     transparent 30%,
-    rgba(255, 255, 255, 0.07) 50%,
+    var(--bs-fill-2) 50%,
     transparent 70%
   );
   background-size: 250% 100%;
@@ -205,12 +279,6 @@ html [data-sileo-title] {
 }
 html [data-sileo-description] {
   color: rgba(0, 0, 0, 0.72) !important;
-}
-
-/* Panel de organización: las cards (bg-raised) se despegan más del fondo negro. */
-.org-panel {
-  --bg-raised: #211f1c;
-  --color-raised: #211f1c;
 }
 
 /* Backstage: al cambiar de modo, el contenido del panel entra con un fundido corto. */
@@ -390,44 +458,6 @@ button:disabled,
   cursor: var(--cursor-default);
 }
 
-/* Botón "Cambiar de organización": superficie como las cards del panel (hilo de luz arriba) y,
-   al pasar el ratón, una pasada de brillo blanco muy suave. Sin colores: encaja con el resto. */
-.switch-org {
-  position: relative;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--bg-raised), white 4%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
-  transition:
-    background-color 0.2s ease-out,
-    color 0.2s ease-out,
-    transform 0.1s ease-out;
-}
-.switch-org:hover {
-  background: color-mix(in srgb, var(--bg-raised), white 9%);
-}
-.switch-org::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    100deg,
-    transparent 30%,
-    rgb(255 255 255 / 0.1) 50%,
-    transparent 70%
-  );
-  transform: translateX(-120%);
-}
-.switch-org:hover::after {
-  transform: translateX(120%);
-  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .switch-org::after {
-    display: none;
-  }
-}
-
 /* Filas de géneros de la portada: la fila está duplicada, así que media vuelta cierra el bucle */
 @keyframes genre-scroll {
   to {
@@ -435,3 +465,38 @@ button:disabled,
   }
 }
 
+.bs-app :is(a, button, summary, [role="tab"], [role="switch"]):focus-visible {
+  outline: 2px solid var(--bs-accent);
+  outline-offset: 2px;
+}
+.bs-app :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.bs-app input[type="datetime-local"],
+.bs-app input[type="date"],
+[role="dialog"] input[type="datetime-local"],
+[role="dialog"] input[type="date"] {
+  color-scheme: dark;
+}
+.bs-app input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+.bs-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bs-hairline-strong) transparent;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bs-material {
+    background-color: var(--bs-elevated) !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --bs-ink-2: #c9cdd6;
+    --bs-ink-3: #b0b5c0;
+    --bs-hairline: rgb(204 216 240 / 0.24);
+    --bs-hairline-strong: rgb(204 216 240 / 0.42);
+  }
+}

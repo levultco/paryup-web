@@ -25,22 +25,34 @@ const SHARED_PATHS = [
 ];
 
 export function isBackstageHost(host: string): boolean {
-  return host.toLowerCase().startsWith("backstage.");
+  return /^backstage[.-]/i.test(host);
 }
 
-/** `paryup.com` / `www.paryup.com` / `localhost:3001` -> `backstage.…` */
+/**
+ * `paryup.com` / `www.paryup.com` / `localhost:3001` -> `backstage.…`
+ * Un subdominio (`web-dev.paryup.com`) usa guion: el certificado `*.paryup.com` cubre un solo nivel.
+ */
 export function backstageHostFor(host: string): string {
-  return `backstage.${host.replace(/^www\./i, "")}`;
+  const main = host.replace(/^www\./i, "");
+  return `backstage${/^[^.]+\.[^.]+\.[a-z]{2,}$/i.test(main) ? "-" : "."}${main}`;
 }
 
 /** `backstage.paryup.com` / `backstage.localhost:3001` -> `paryup.com` / `localhost:3001` */
 export function mainHostFor(host: string): string {
-  return host.replace(/^backstage\./i, "");
+  return host.replace(/^backstage[.-]/i, "");
 }
 
 /** Solo rutas internas del propio host: nunca URLs absolutas ni `//host`. */
 export function safeNextPath(value: string | null | undefined): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+}
+
+/**
+ * Página de la web principal a la que se vuelve tras entrar o registrarse: la landing de Backstage
+ * o un enlace de activación. Cualquier otro destino va al inicio.
+ */
+export function mainReturnPath(value: string | null | undefined): string {
+  return value && /^\/backstage(\/activar)?($|\?)/.test(value) ? value : "/";
 }
 
 export function isSharedPath(pathname: string): boolean {

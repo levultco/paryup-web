@@ -5,7 +5,6 @@ import {
   ChevronRightIcon,
   CloseIcon,
   LetterOpenedIcon,
-  MagnifierIcon,
   PlainIcon,
 } from "@/components/icons/solar";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,11 +14,16 @@ import { useOrg } from "@/components/organizations/OrgShell";
 import { Group } from "@/components/organizations/promoters-ui";
 import { ListSkeleton } from "@/components/organizations/skeletons";
 import {
-  Card,
-  dangerButton,
   PageHeader,
+  Card,
   pillButton,
   primaryButton,
+  dangerButton,
+  quietDangerButton,
+  iconButton,
+  SearchField,
+  Badge,
+  EmptyState,
 } from "@/components/organizations/ui";
 import { orgFetch, teamErrorKey } from "@/lib/org-api";
 import { intlLocale } from "@/lib/i18n";
@@ -55,17 +59,15 @@ function Person({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-semibold text-white">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill-2 text-sm font-semibold text-ink">
         <UserAvatar id={user.id} image={user.image} />
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-sm font-medium text-white">
+        <span className="truncate text-sm font-medium text-ink">
           {user.name}
         </span>
         {user.nickname ? (
-          <span className="truncate text-xs text-white/45">
-            @{user.nickname}
-          </span>
+          <span className="truncate text-xs text-ink-3">@{user.nickname}</span>
         ) : null}
       </span>
       {children}
@@ -219,20 +221,20 @@ export function TeamView() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-7">
       <PageHeader
         title={t("orgs.tm.title")}
         subtitle={t("orgs.tm.subtitle", { name: org.name })}
       />
       {!canInvite && !canRemove && !canChangeRole ? (
-        <p className="text-sm text-white/45">{t("orgs.tm.readOnly")}</p>
+        <p className="text-sm text-ink-2">{t("orgs.tm.readOnly")}</p>
       ) : null}
       <Flash message={message} />
 
       <Card title={t("orgs.tm.members")}>
         {loadError ? (
           <div className="flex flex-col items-start gap-3">
-            <p className="text-white/55">{t("orgs.tm.errLoad")}</p>
+            <p className="text-ink-2">{t("orgs.tm.errLoad")}</p>
             <button
               type="button"
               className={pillButton}
@@ -245,9 +247,9 @@ export function TeamView() {
             </button>
           </div>
         ) : !members ? (
-          <ListSkeleton rows={3} />
+          <ListSkeleton bare rows={3} />
         ) : (
-          <ul className="flex flex-col divide-y divide-white/10">
+          <ul className="flex flex-col divide-y divide-hairline">
             {members.map((m) => {
               const manageable =
                 m.id !== user?.id && canManageRole(role, m.role);
@@ -259,9 +261,7 @@ export function TeamView() {
                 >
                   <Person user={m}>
                     {m.id === user?.id ? (
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white/60">
-                        {t("orgs.common.you")}
-                      </span>
+                      <Badge>{t("orgs.common.you")}</Badge>
                     ) : null}
                   </Person>
                   <div className="flex flex-wrap items-center gap-2">
@@ -278,19 +278,17 @@ export function TeamView() {
                         }))}
                       />
                     ) : (
-                      <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70">
-                        {t(`orgs.role.${m.role}`)}
-                      </span>
+                      <Badge>{t(`orgs.role.${m.role}`)}</Badge>
                     )}
                     {manageable && canRemove ? (
                       confirmRemove === m.id ? (
                         <>
-                          <span className="text-xs text-white/55">
+                          <span className="text-xs text-ink-2">
                             {t("orgs.tm.removeConfirm", { name: m.name })}
                           </span>
                           <button
                             type="button"
-                            className={primaryButton}
+                            className={dangerButton}
                             disabled={busy === m.id}
                             onClick={() => remove(m)}
                           >
@@ -307,7 +305,7 @@ export function TeamView() {
                       ) : (
                         <button
                           type="button"
-                          className={pillButton}
+                          className={quietDangerButton}
                           onClick={() => setConfirmRemove(m.id)}
                         >
                           {t("orgs.tm.remove")}
@@ -325,11 +323,11 @@ export function TeamView() {
       {canInvite ? (
         <>
           <Card title={t("orgs.tm.invite")}>
-            <p className="-mt-2 mb-5 text-sm text-white/50">
+            <p className="-mt-3 mb-5 text-sm leading-6 text-ink-2">
               {t("orgs.tm.inviteHint")}
             </p>
             {picked ? (
-              <div className="flex flex-col gap-4 rounded-2xl bg-white/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 rounded-inset bg-fill-1 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <Person user={picked} />
                 <div className="flex flex-wrap items-center gap-2">
                   <Select
@@ -356,7 +354,7 @@ export function TeamView() {
                   <button
                     type="button"
                     aria-label={t("orgs.common.cancel")}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.08] text-white/70 transition-[background-color,transform] duration-100 hover:bg-white/[0.14] hover:text-white active:scale-90"
+                    className={iconButton}
                     onClick={() => setPicked(null)}
                   >
                     <CloseIcon aria-hidden className="h-4 w-4" />
@@ -365,55 +363,37 @@ export function TeamView() {
               </div>
             ) : (
               <>
-                <div className="relative">
-                  <MagnifierIcon
-                    aria-hidden
-                    className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-white/35"
-                  />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t("orgs.tm.search")}
-                    aria-label={t("orgs.tm.search")}
-                    className="h-12 w-full rounded-2xl bg-white/[0.07] pl-11 pr-11 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20"
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      aria-label={t("orgs.common.cancel")}
-                      onClick={() => setQuery("")}
-                      className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/[0.12] text-white/70 transition-transform hover:text-white active:scale-90"
-                    >
-                      <CloseIcon aria-hidden className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </div>
+                <SearchField
+                  value={query}
+                  onChange={setQuery}
+                  placeholder={t("orgs.tm.search")}
+                  clearLabel={t("orgs.search.clear")}
+                />
                 {query.trim().length >= 2 && !results ? (
                   <div className="mt-3">
-                    <ListSkeleton rows={2} />
+                    <ListSkeleton bare rows={2} />
                   </div>
                 ) : results ? (
                   shown.length > 0 ? (
-                    <ul className="mt-3 divide-y divide-white/[0.07] overflow-hidden rounded-2xl bg-white/[0.05]">
+                    <ul className="mt-3 divide-y divide-hairline overflow-hidden rounded-inset bg-fill-1">
                       {shown.map((u) => (
                         <li key={u.id}>
                           <button
                             type="button"
                             onClick={() => setPicked(u)}
-                            className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.06] active:bg-white/[0.09]"
+                            className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-fill-1 active:bg-fill-2"
                           >
                             <Person user={u} />
                             <ChevronRightIcon
                               aria-hidden
-                              className="h-4 w-4 shrink-0 text-white/25 transition-transform duration-200 group-hover:translate-x-0.5"
+                              className="h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5"
                             />
                           </button>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-4 text-center text-sm text-white/45">
+                    <p className="mt-4 text-center text-sm text-ink-3">
                       {t("orgs.tm.noResults")}
                     </p>
                   )
@@ -425,20 +405,24 @@ export function TeamView() {
           <Group
             title={`${t("orgs.tm.pending")}${invites.length ? ` · ${invites.length}` : ""}`}
           >
-            {invites.length === 0 ? (
-              <li className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.08] text-white/70">
-                  <LetterOpenedIcon aria-hidden className="h-5 w-5" />
-                </span>
-                <p className="text-[15px] font-medium text-white/85">
-                  {t("orgs.tm.noPending")}
-                </p>
+            {!members ? (
+              <li className="p-5">
+                <span className="skeleton block h-10 w-full rounded-field" />
+              </li>
+            ) : invites.length === 0 ? (
+              <li className="p-5">
+                <EmptyState
+                  compact
+                  bare
+                  Icon={LetterOpenedIcon}
+                  title={t("orgs.tm.noPending")}
+                />
               </li>
             ) : (
               invites.map((i) => (
                 <li
                   key={i.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                 >
                   <Person
                     user={
@@ -451,17 +435,15 @@ export function TeamView() {
                     }
                   />
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-full bg-white/[0.08] px-2.5 py-1 text-xs text-white/70">
-                      {t(`orgs.role.${i.roleKey}`)}
-                    </span>
-                    <span className="text-xs text-white/45">
+                    <Badge>{t(`orgs.role.${i.roleKey}`)}</Badge>
+                    <span className="text-xs text-ink-3">
                       {t("orgs.tm.expires", {
                         date: day.format(new Date(i.expiresAt)),
                       })}
                     </span>
                     <button
                       type="button"
-                      className={dangerButton}
+                      className={quietDangerButton}
                       disabled={busy === i.id}
                       onClick={() => revoke(i.id)}
                     >

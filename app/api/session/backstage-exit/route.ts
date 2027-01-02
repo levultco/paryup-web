@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdminPath, isBackstageHost, mainHostFor } from "@/lib/backstage-host";
 
 // Salida de backstage hacia la web principal (la redirección la hace una ruta: desde el proxy Next
-// quedaría relativa al mismo host). El motivo llega en la cabecera `x-backstage-exit`: login | continue | admin | home.
+// quedaría relativa al mismo host). El motivo llega en la cabecera `x-backstage-exit`: login | continue | admin | landing.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const host = request.headers.get("host") ?? url.host;
@@ -20,6 +20,6 @@ export async function GET(request: Request) {
       ? `${main}/login?to=backstage&next=%2F`
       : reason === "continue"
         ? `${main}/signup/continue?to=backstage&next=%2F`
-        : `${main}/`;
+        : `${main}/backstage`;
   return NextResponse.redirect(target);
 }

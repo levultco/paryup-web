@@ -6,11 +6,15 @@ import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
 import { OrgAvatar, OrgName } from "@/components/organizations/OrgAvatar";
 import {
-  Card,
-  Notice,
   PageHeader,
+  SectionTitle,
+  Card,
   pillButton,
   primaryButton,
+  inputClass,
+  Notice,
+  SaveBar,
+  UnsavedMark,
 } from "@/components/organizations/ui";
 import { orgFetch } from "@/lib/org-api";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
@@ -54,9 +58,6 @@ async function imageSize(
   bitmap.close();
   return size;
 }
-
-const inputClass =
-  "w-full rounded-2xl border border-white/15 bg-transparent px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-white/60 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function ProfileEditor() {
   const { t } = useI18n();
@@ -237,11 +238,11 @@ export function ProfileEditor() {
       <PageHeader title={t("orgs.pf.title")} subtitle={t("orgs.pf.subtitle")} />
       {!canEdit ? <Notice tone="error">{t("orgs.pf.readOnly")}</Notice> : null}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
           <Card title={t("orgs.pf.images")}>
-            <div id="banner" className="scroll-mt-32">
-              <p className="mb-2 text-sm text-white/55">
+            <div id="banner" className="scroll-mt-28">
+              <p className="mb-2 text-[13px] font-medium text-ink-2">
                 {t("orgs.field.banner")}
               </p>
               <ImageSlot
@@ -256,8 +257,8 @@ export function ProfileEditor() {
               />
             </div>
 
-            <div id="logo" className="mt-6 scroll-mt-32">
-              <p className="mb-2 text-sm text-white/55">
+            <div id="logo" className="mt-6 scroll-mt-28">
+              <p className="mb-2 text-[13px] font-medium text-ink-2">
                 {t("orgs.field.logo")}
               </p>
               <div className="flex flex-wrap items-center gap-4">
@@ -282,7 +283,7 @@ export function ProfileEditor() {
                 ) : null}
               </div>
               {canEdit ? (
-                <p className="mt-3 text-xs text-white/40">
+                <p className="mt-3 text-xs text-ink-3">
                   {t("orgs.pf.imageHint")}
                 </p>
               ) : null}
@@ -291,7 +292,7 @@ export function ProfileEditor() {
 
           <Card title={t("orgs.pf.info")}>
             <div className="flex flex-col gap-5">
-              <label className="flex flex-col gap-2 text-sm text-white/55">
+              <label className="flex flex-col gap-2 text-[13px] font-medium text-ink-2">
                 {t("orgs.pf.name")}
                 <input
                   className={inputClass}
@@ -302,14 +303,14 @@ export function ProfileEditor() {
                   aria-invalid={!nameOk}
                 />
                 {!nameOk ? (
-                  <span className="text-xs text-red-400">
+                  <span className="text-[13px] font-normal text-negative">
                     {t("orgs.pf.errName")}
                   </span>
                 ) : null}
               </label>
               <label
                 id="bio"
-                className="flex scroll-mt-32 flex-col gap-2 text-sm text-white/55"
+                className="flex scroll-mt-28 flex-col gap-2 text-[13px] font-medium text-ink-2"
               >
                 {t("orgs.pf.bio")}
                 <textarea
@@ -319,14 +320,14 @@ export function ProfileEditor() {
                   disabled={!canEdit}
                   onChange={(e) => set("bio", e.target.value)}
                 />
-                <span className="self-end text-xs text-white/35">
+                <span className="self-end text-xs font-normal tabular-nums text-ink-3">
                   {draft.bio.length}/{BIO_MAX}
                 </span>
               </label>
               {isPromoter ? (
                 can(ORG_PERMISSIONS.eventsCreate) ? (
-                  <div id="address" className="scroll-mt-32">
-                    <p className="mb-2 text-sm text-white/55">
+                  <div id="address" className="scroll-mt-28">
+                    <p className="mb-2 text-[13px] font-medium text-ink-2">
                       {t("orgs.pf.defaultVenue")}
                     </p>
                     <VenueAddress
@@ -337,12 +338,12 @@ export function ProfileEditor() {
                       onChoose={canEdit ? () => setPickerOpen(true) : undefined}
                     />
                     {draft.venue ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/35">
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-3">
                         <span>{t("orgs.pf.defaultVenueHint")}</span>
                         {canEdit ? (
                           <button
                             type="button"
-                            className="text-white/60 underline decoration-white/25 underline-offset-4 hover:text-white"
+                            className="text-ink-2 underline decoration-hairline-strong underline-offset-4 hover:text-ink"
                             onClick={() => set("venue", null)}
                           >
                             {t("orgs.pf.remove")}
@@ -363,7 +364,7 @@ export function ProfileEditor() {
               ) : (
                 <label
                   id="address"
-                  className="flex scroll-mt-32 flex-col gap-2 text-sm text-white/55"
+                  className="flex scroll-mt-28 flex-col gap-2 text-[13px] font-medium text-ink-2"
                 >
                   {t("orgs.pf.address")}
                   <AddressSearch
@@ -382,7 +383,7 @@ export function ProfileEditor() {
                     }}
                   />
                   <span
-                    className={`text-xs ${addressOk ? "text-white/35" : "text-red-400"}`}
+                    className={`text-[13px] font-normal ${addressOk ? "text-ink-3" : "text-negative"}`}
                   >
                     {t(
                       addressOk ? "orgs.pf.addressHint" : "orgs.ed.errAddress",
@@ -394,13 +395,13 @@ export function ProfileEditor() {
           </Card>
 
           <Card id="links" title={t("orgs.pf.links")}>
-            <div className="flex flex-col gap-3">
+            <div className="grid gap-5 sm:grid-cols-2">
               {SOCIAL_PLATFORMS.map((p) => (
                 <label
                   key={p.id}
-                  className="flex items-center gap-3 text-sm text-white/55"
+                  className="flex flex-col gap-2 text-[13px] font-medium text-ink-2"
                 >
-                  <span className="w-24 shrink-0">{p.name}</span>
+                  {p.name}
                   <input
                     className={inputClass}
                     value={draft.links[p.id] ?? ""}
@@ -419,11 +420,16 @@ export function ProfileEditor() {
           </Card>
 
           {canEdit ? (
-            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-full border border-white/10 bg-black/80 p-2 pl-4 backdrop-blur">
-              <div className="min-w-0 flex-1 text-sm" aria-live="polite">
-                <Flash message={message} />
-                <span className="text-white/40">{dirty ? "●" : ""}</span>
-              </div>
+            <SaveBar
+              status={
+                dirty ? (
+                  <UnsavedMark>{t("orgs.save.dirty")}</UnsavedMark>
+                ) : (
+                  t("orgs.save.clean")
+                )
+              }
+            >
+              <Flash message={message} />
               <button
                 type="button"
                 className={pillButton}
@@ -443,14 +449,14 @@ export function ProfileEditor() {
               >
                 {saving ? t("orgs.pf.saving") : t("orgs.pf.save")}
               </button>
-            </div>
+            </SaveBar>
           ) : null}
         </div>
 
-        <aside className="xl:sticky xl:top-32 xl:self-start">
-          <p className="mb-2 text-sm text-white/45">{t("orgs.pf.preview")}</p>
-          <div className="overflow-hidden rounded-3xl bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
-            <div className="h-24 bg-gradient-to-br from-white/[0.12] to-white/[0.02]">
+        <aside className="xl:sticky xl:top-8 xl:self-start">
+          <SectionTitle>{t("orgs.pf.preview")}</SectionTitle>
+          <div className="overflow-hidden rounded-card bg-surface shadow-card">
+            <div className="h-24 bg-fill-2">
               {draft.banner ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -461,7 +467,7 @@ export function ProfileEditor() {
               ) : null}
             </div>
             <div className="p-5">
-              <span className="-mt-14 block w-fit rounded-full border-4 border-[#0e0e0e]">
+              <span className="-mt-14 block w-fit rounded-full bg-surface p-1">
                 <OrgAvatar
                   org={{
                     name: draft.name || org.name,
@@ -470,7 +476,7 @@ export function ProfileEditor() {
                   size={72}
                 />
               </span>
-              <p className="font-display mt-3 text-xl font-semibold text-white">
+              <p className="font-display mt-3 text-xl font-semibold text-ink">
                 <OrgName
                   org={{
                     name: draft.name.trim() || org.name,
@@ -478,14 +484,14 @@ export function ProfileEditor() {
                   }}
                 />
               </p>
-              <p className="text-sm text-white/45">@{org.slug}</p>
+              <p className="text-sm text-ink-3">@{org.slug}</p>
               {draft.address.trim() ? (
-                <p className="mt-1 text-sm text-white/45">
+                <p className="mt-1 text-sm text-ink-3">
                   {draft.address.trim()}
                 </p>
               ) : null}
               {draft.bio.trim() ? (
-                <p className="mt-3 text-sm text-white/70">{draft.bio.trim()}</p>
+                <p className="mt-3 text-sm text-ink-2">{draft.bio.trim()}</p>
               ) : null}
               {previewLinks.length > 0 ? (
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -502,7 +508,7 @@ export function ProfileEditor() {
               ) : null}
             </div>
           </div>
-          <p className="mt-3 text-xs text-white/40">
+          <p className="mt-3 px-1 text-[13px] leading-5 text-ink-3">
             {t("orgs.pf.verifiedNote")}
           </p>
         </aside>

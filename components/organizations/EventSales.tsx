@@ -1,9 +1,17 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
-import { Card, Notice, pillButton } from "@/components/organizations/ui";
+import { TicketIcon } from "@/components/icons/solar";
+import {
+  Card,
+  pillButton,
+  type BadgeTone,
+  Badge,
+  Notice,
+  EmptyState,
+} from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
@@ -19,25 +27,11 @@ import {
 
 const STATUS_FILTERS = ["", "PAID", "PENDING", "REFUNDED", "FAILED"] as const;
 
-function Tile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 p-4">
-      <p className="text-xs text-white/45">{label}</p>
-      <p className="font-display mt-1 text-2xl font-semibold text-white">
-        {value}
-      </p>
-      {hint ? <p className="mt-0.5 text-xs text-white/35">{hint}</p> : null}
-    </div>
-  );
-}
+const ORDER_TONE: Record<string, BadgeTone> = {
+  PAID: "positive",
+  PENDING: "warning",
+  CANCELLED: "negative",
+};
 
 /** Ventas del evento: cifras y órdenes reales del backend, sin cálculos propios. */
 export function EventSales({ eventId }: { eventId: string }) {
@@ -106,38 +100,57 @@ export function EventSales({ eventId }: { eventId: string }) {
   return (
     <Card title={t("orgs.sl.title")}>
       {failed ? (
-        <p className="text-sm text-white/55">{t("orgs.sl.loadError")}</p>
+        <p className="text-sm text-ink-2">{t("orgs.sl.loadError")}</p>
       ) : null}
       {summary ? (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile
-              label={t("orgs.sl.sold")}
-              value={String(summary.totals.ticketsSold)}
-            />
-            <Tile
-              label={t("orgs.sl.checkedIn")}
-              value={String(summary.totals.checkedIn)}
-            />
-            {summary.totals.amounts.map((a) => (
-              <Fragment key={a.currency}>
-                <Tile
-                  label={`${t("orgs.sl.revenue")} (${a.currency})`}
-                  value={formatMoney(a.ticketRevenue, a.currency, loc)}
-                  hint={t("orgs.sl.revenueHint")}
-                />
-                <Tile
-                  label={`${t("orgs.sl.billed")} (${a.currency})`}
-                  value={formatMoney(a.billedAmount, a.currency, loc)}
-                  hint={`${t("orgs.sl.fee")}: ${formatMoney(a.platformFeeAmount, a.currency, loc)}`}
-                />
-              </Fragment>
-            ))}
+          <div className="-mx-5 overflow-hidden border-y border-hairline sm:-mx-7">
+            <dl className="-mb-px -ml-px grid grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  label: t("orgs.sl.sold"),
+                  value: String(summary.totals.ticketsSold),
+                },
+                {
+                  label: t("orgs.sl.checkedIn"),
+                  value: String(summary.totals.checkedIn),
+                },
+                ...summary.totals.amounts.flatMap((a) => [
+                  {
+                    label: `${t("orgs.sl.revenue")} (${a.currency})`,
+                    value: formatMoney(a.ticketRevenue, a.currency, loc),
+                    hint: t("orgs.sl.revenueHint"),
+                  },
+                  {
+                    label: `${t("orgs.sl.billed")} (${a.currency})`,
+                    value: formatMoney(a.billedAmount, a.currency, loc),
+                    hint: `${t("orgs.sl.fee")}: ${formatMoney(a.platformFeeAmount, a.currency, loc)}`,
+                  },
+                ]),
+              ].map((m: { label: string; value: string; hint?: string }) => (
+                <div
+                  key={m.label}
+                  className="min-w-0 border-b border-l border-hairline px-5 py-5 sm:px-7"
+                >
+                  <dt className="text-[13px] leading-5 text-ink-2">
+                    {m.label}
+                  </dt>
+                  <dd className="font-display mt-1.5 truncate text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
+                    {m.value}
+                  </dd>
+                  {m.hint ? (
+                    <dd className="mt-2 text-[13px] leading-5 text-ink-3">
+                      {m.hint}
+                    </dd>
+                  ) : null}
+                </div>
+              ))}
+            </dl>
           </div>
           {summary.totals.amounts.some(
             (a) => a.reservedRevenue > 0 || a.refundedAmount > 0,
           ) ? (
-            <p className="mt-3 text-xs text-white/50">
+            <p className="mt-3 text-xs text-ink-2">
               {summary.totals.amounts
                 .filter((a) => a.reservedRevenue > 0 || a.refundedAmount > 0)
                 .map((a) =>
@@ -155,15 +168,15 @@ export function EventSales({ eventId }: { eventId: string }) {
                 .join(" · ")}
             </p>
           ) : null}
-          <p className="mt-3 text-xs text-white/40">
+          <p className="mt-3 text-xs text-ink-3">
             {t("orgs.sl.paidOrders")}: {summary.totals.paidOrders} ·{" "}
             {t("orgs.sl.pendingOrders")}: {summary.totals.pendingOrders}
           </p>
 
-          <h3 className="font-display mt-6 text-base font-semibold text-white">
+          <h3 className="mt-8 text-[15px] font-semibold text-ink">
             {t("orgs.sl.byTicket")}
           </h3>
-          <ul className="mt-3 flex flex-col divide-y divide-white/10">
+          <ul className="mt-3 flex flex-col divide-y divide-hairline">
             {summary.tickets.map((tk) => {
               const used = tk.capacity
                 ? Math.min(
@@ -179,28 +192,28 @@ export function EventSales({ eventId }: { eventId: string }) {
                   className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-ink">
                       {tk.name}
                     </span>
-                    <span className="text-sm text-white/70">
+                    <span className="text-sm text-ink-2">
                       {money(tk.revenue)}
                     </span>
                   </div>
                   {used !== null ? (
                     <div
-                      className="h-1.5 overflow-hidden rounded-full bg-white/10"
+                      className="h-1.5 overflow-hidden rounded-full bg-fill-2"
                       role="progressbar"
                       aria-valuenow={used}
                       aria-valuemin={0}
                       aria-valuemax={100}
                     >
                       <div
-                        className="h-full rounded-full bg-white/70"
+                        className="h-full rounded-full bg-accent"
                         style={{ width: `${used}%` }}
                       />
                     </div>
                   ) : null}
-                  <p className="text-xs text-white/45">
+                  <p className="text-xs text-ink-3">
                     {[
                       `${tk.sold} ${t("orgs.sl.sold").toLowerCase()}`,
                       tk.remaining === null
@@ -226,8 +239,8 @@ export function EventSales({ eventId }: { eventId: string }) {
         <SalesSummarySkeleton />
       ) : null}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-base font-semibold text-white">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-[15px] font-semibold text-ink">
           {t("orgs.sl.orders")}
         </h3>
         <Select
@@ -262,20 +275,27 @@ export function EventSales({ eventId }: { eventId: string }) {
       {orders === null ? (
         <SalesOrdersSkeleton rows={3} />
       ) : orders.length === 0 ? (
-        <p className="mt-3 text-sm text-white/45">{t("orgs.sl.noOrders")}</p>
+        <div className="mt-4">
+          <EmptyState
+            compact
+            bare
+            Icon={TicketIcon}
+            title={t("orgs.sl.noOrders")}
+          />
+        </div>
       ) : (
         <>
-          <ul className="mt-3 flex flex-col divide-y divide-white/10">
+          <ul className="mt-3 flex flex-col divide-y divide-hairline">
             {orders.map((o) => (
               <li
                 key={o.id}
                 className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
               >
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span className="truncate text-sm font-medium text-white">
+                  <span className="truncate text-sm font-medium text-ink">
                     {o.user.name}
                   </span>
-                  <span className="truncate text-xs text-white/45">
+                  <span className="truncate text-xs text-ink-3">
                     {o.lines
                       .map(
                         (l) =>
@@ -285,23 +305,23 @@ export function EventSales({ eventId }: { eventId: string }) {
                     · {date.format(new Date(o.paidAt ?? o.createdAt))}
                   </span>
                   {o.refundAmount ? (
-                    <span className="text-xs text-amber-300/80">
+                    <span className="text-xs text-warning">
                       {t("orgs.sl.refundAmount", {
                         amount: formatMoney(o.refundAmount, o.currency, loc),
                       })}
                     </span>
                   ) : null}
                 </span>
-                <span className="text-sm text-white/80">
+                <span className="text-sm text-ink">
                   {formatMoney(o.totalAmount, o.currency, loc)}
                 </span>
-                <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70">
+                <Badge tone={ORDER_TONE[o.status] ?? "neutral"}>
                   {t(`orgs.sl.os.${o.status}`)}
-                </span>
+                </Badge>
                 {canRefund && o.status === "PAID" && o.totalAmount > 0 ? (
                   <button
                     type="button"
-                    className="rounded-full px-3 py-1.5 text-sm text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
+                    className="rounded-full px-3 py-1.5 text-sm text-ink-2 transition-colors hover:bg-fill-2 hover:text-ink"
                     onClick={() => setRefundOrder(o.id)}
                   >
                     {t("orgs.rf.refund")}

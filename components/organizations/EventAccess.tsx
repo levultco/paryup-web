@@ -6,14 +6,18 @@ import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
 import {
   Card,
-  Notice,
   pillButton,
   primaryButton,
+  Badge,
+  Notice,
+  EmptyState,
 } from "@/components/organizations/ui";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
 import { orgFetch } from "@/lib/org-api";
 import type { AccessRequest, ListEntry, RequestStatus } from "@/lib/reserved";
+import { LetterOpenedIcon, UsersGroupIcon } from "@/components/icons/solar";
+import { Segmented } from "@/components/organizations/promoters-ui";
 import { Select } from "@/components/organizations/select";
 import { ListSkeleton } from "@/components/organizations/skeletons";
 
@@ -27,7 +31,7 @@ const LIST_FILTERS = ["", "ACTIVE", "USED"] as const;
 
 function Person({ id, image }: { id: string; image: string | null }) {
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-sm font-semibold text-white">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill-2 text-sm font-semibold text-ink">
       <UserAvatar id={id} image={image} />
     </span>
   );
@@ -105,23 +109,15 @@ export function EventAccess({ eventId }: { eventId: string }) {
   return (
     <Card title={t("orgs.ac.title")}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div
-          role="tablist"
-          className="flex rounded-full border border-white/15 p-1"
-        >
-          {(["requests", "list"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`rounded-full px-4 py-1.5 text-sm ${tab === key ? "bg-white text-black" : "text-white/60"}`}
-            >
-              {t(key === "requests" ? "orgs.ac.requests" : "orgs.ac.list")}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t("orgs.ac.title")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "requests", label: t("orgs.ac.requests") },
+            { value: "list", label: t("orgs.ac.list") },
+          ]}
+        />
         {tab === "requests" ? (
           <Select
             size="sm"
@@ -156,11 +152,16 @@ export function EventAccess({ eventId }: { eventId: string }) {
 
       {tab === "requests" ? (
         requests === null ? (
-          <ListSkeleton rows={3} />
+          <ListSkeleton bare rows={3} />
         ) : requests.length === 0 ? (
-          <p className="text-sm text-white/45">{t("orgs.ac.empty")}</p>
+          <EmptyState
+            compact
+            bare
+            Icon={LetterOpenedIcon}
+            title={t("orgs.ac.empty")}
+          />
         ) : (
-          <ul className="flex flex-col divide-y divide-white/10">
+          <ul className="flex flex-col divide-y divide-hairline">
             {requests.map((r) => (
               <li
                 key={r.id}
@@ -168,13 +169,13 @@ export function EventAccess({ eventId }: { eventId: string }) {
               >
                 <Person id={r.requester.id} image={r.requester.image} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-                  <span className="truncate text-sm font-medium text-white">
+                  <span className="truncate text-sm font-medium text-ink">
                     {r.requester.name}
-                    <span className="ml-2 rounded-full border border-white/15 px-2 py-0.5 text-xs font-normal text-white/60">
+                    <span className="ml-2 rounded-full bg-fill-2 px-2 py-0.5 text-xs font-normal text-ink-2">
                       {t(`orgs.ac.kind.${r.kind}`)}
                     </span>
                   </span>
-                  <span className="truncate text-xs text-white/45">
+                  <span className="truncate text-xs text-ink-3">
                     {[
                       r.partySize === 1
                         ? t("orgs.ac.partyOne")
@@ -193,7 +194,7 @@ export function EventAccess({ eventId }: { eventId: string }) {
                       .join(" · ")}
                   </span>
                   {r.contactName || r.contactPhone ? (
-                    <span className="truncate text-xs text-white/35">
+                    <span className="truncate text-xs text-ink-3">
                       {t("orgs.ac.contact")}:{" "}
                       {[r.contactName, r.contactPhone]
                         .filter(Boolean)
@@ -201,7 +202,7 @@ export function EventAccess({ eventId }: { eventId: string }) {
                     </span>
                   ) : null}
                   {r.notes ? (
-                    <span className="text-xs text-white/35">{r.notes}</span>
+                    <span className="text-xs text-ink-3">{r.notes}</span>
                   ) : null}
                 </span>
                 <span className="flex gap-2">
@@ -242,12 +243,17 @@ export function EventAccess({ eventId }: { eventId: string }) {
           </ul>
         )
       ) : entries === null ? (
-        <ListSkeleton rows={3} />
+        <ListSkeleton bare rows={3} />
       ) : entries.length === 0 ? (
-        <p className="text-sm text-white/45">{t("orgs.ac.emptyList")}</p>
+        <EmptyState
+          compact
+          bare
+          Icon={UsersGroupIcon}
+          title={t("orgs.ac.emptyList")}
+        />
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-white/10">
+          <ul className="flex flex-col divide-y divide-hairline">
             {entries.map((e) => (
               <li
                 key={e.id}
@@ -255,10 +261,10 @@ export function EventAccess({ eventId }: { eventId: string }) {
               >
                 <Person id={e.user.id} image={e.user.image} />
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span className="truncate text-sm font-medium text-white">
+                  <span className="truncate text-sm font-medium text-ink">
                     {e.user.name}
                   </span>
-                  <span className="truncate text-xs text-white/45">
+                  <span className="truncate text-xs text-ink-3">
                     {[
                       e.ticket.name,
                       e.partySize === 1
@@ -275,14 +281,14 @@ export function EventAccess({ eventId }: { eventId: string }) {
                   </span>
                 </span>
                 <span
-                  className="font-mono text-xs text-white/50"
+                  className="font-mono text-xs text-ink-2"
                   aria-label={t("orgs.ac.code")}
                 >
                   {e.accessCode}
                 </span>
-                <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70">
+                <Badge tone={e.status === "ACTIVE" ? "positive" : "neutral"}>
                   {t(`orgs.ac.ls.${e.status}`)}
-                </span>
+                </Badge>
               </li>
             ))}
           </ul>
