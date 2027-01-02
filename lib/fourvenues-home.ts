@@ -14,7 +14,9 @@ export type ChannelActivityItem = {
     | "EVENT_SYNCED"
     | "EVENT_UNAVAILABLE"
     | "LIST_SIGNUP"
-    | "BOOKING_REQUEST";
+    | "BOOKING_REQUEST"
+    | "TICKET_PURCHASE"
+    | "TICKET_REFUND";
   at: string;
   /** Estado del vínculo (LINK_STATUS) o nombre del evento. Nunca datos personales. */
   label: string;
@@ -37,19 +39,20 @@ export type FourvenuesHome = {
     withOnSaleRates: number;
     needsConfirmation: number;
     unavailable: number;
-    nextEvent: {
+    nextEvents: {
       id: string;
       name: string;
       date: string;
       endDate: string | null;
       location: string;
+      coverImage: string | null;
       externalRef: {
         timezone: string | null;
         displayDateRaw: string | null;
         fromPrice: number | null;
         currency: string | null;
       } | null;
-    } | null;
+    }[];
   };
   channel: {
     source: "PARYUP_CHANNEL";
@@ -68,6 +71,13 @@ export function channelEmptyKey(channel: FourvenuesHome["channel"]): MessageKey 
   return Object.values(channel.enabled).some(Boolean)
     ? "orgs.fvHome.emptyEnabled"
     : "orgs.fvHome.emptyDisabled";
+}
+
+/** Solo lo que hacen los clientes desde ParyUp: sin la importación de eventos ni la vinculación. */
+export function channelOperations(activity: ChannelActivityItem[]) {
+  return activity.filter((item) =>
+    ["TICKET_PURCHASE", "TICKET_REFUND", "LIST_SIGNUP", "BOOKING_REQUEST"].includes(item.type),
+  );
 }
 
 const LINK_ACTIVITY: Record<string, MessageKey> = {
@@ -89,6 +99,12 @@ export function activityKey(item: ChannelActivityItem): {
   }
   if (item.type === "EVENT_UNAVAILABLE") {
     return { key: "orgs.fvHome.act.eventUnavailable", params: { name: item.label } };
+  }
+  if (item.type === "TICKET_PURCHASE") {
+    return { key: "orgs.fvHome.act.ticket", params: { name: item.label } };
+  }
+  if (item.type === "TICKET_REFUND") {
+    return { key: "orgs.fvHome.act.refund", params: { name: item.label } };
   }
   if (item.type === "LIST_SIGNUP") {
     return { key: "orgs.fvHome.act.listSignup", params: { name: item.label } };

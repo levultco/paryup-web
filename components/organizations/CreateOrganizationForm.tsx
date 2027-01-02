@@ -18,14 +18,17 @@ export type OrgDraft = { name: string; slug: string };
 /** Paso 1: solo recoge los datos; la organización se crea al terminar el último paso. */
 export function CreateOrganizationForm({
   initial,
+  defaultName = "",
   onNext,
 }: {
   initial: OrgDraft | null;
+  /** Nombre que se aprobó en la solicitud; se puede cambiar. */
+  defaultName?: string;
   onNext: (draft: OrgDraft) => void;
 }) {
   const { t } = useI18n();
-  const [name, setName] = useState(initial?.name ?? "");
-  const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [name, setName] = useState(initial?.name ?? defaultName);
+  const [slug, setSlug] = useState(initial?.slug ?? slugFromName(defaultName));
   const [slugTouched, setSlugTouched] = useState(!!initial);
   // Resultado de la comprobación remota, ligado al identificador que se comprobó.
   const [remote, setRemote] = useState<{

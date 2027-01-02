@@ -76,11 +76,16 @@ function Person({
 export function TeamView() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
-  const { slug, org, role, can } = useOrg();
+  const { slug, org, role, can, capabilities } = useOrg();
   const canInvite = can(ORG_PERMISSIONS.staffInvite);
   const canRemove = can(ORG_PERMISSIONS.staffManage);
   const canChangeRole = can(ORG_PERMISSIONS.rolesManage);
-  const assignable = rolesAssignableBy(role);
+  // Puerta y promotores solo existen con el sistema nativo (misma regla que el backend).
+  const assignable = rolesAssignableBy(role).filter(
+    (r) =>
+      (r !== "PROMOTER" || capabilities.nativePromoters) &&
+      (r !== "SECURITY" || capabilities.nativeScanner),
+  );
 
   const [members, setMembers] = useState<OrgMember[] | null>(null);
   const [invites, setInvites] = useState<OrgInvite[]>([]);
@@ -96,7 +101,7 @@ export function TeamView() {
   const [results, setResults] = useState<FoundUser[] | null>(null);
   const [picked, setPicked] = useState<FoundUser | null>(null);
   const [inviteRole, setInviteRole] = useState<OrgRole>(
-    assignable[assignable.length - 1] ?? "SECURITY",
+    assignable[assignable.length - 1] ?? "MANAGER",
   );
   const searchSeq = useRef(0);
 

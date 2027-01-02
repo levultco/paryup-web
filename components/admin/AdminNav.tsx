@@ -6,8 +6,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const TABS = [
-  { href: "/admin/fourvenues", label: "Vinculaciones Fourvenues" },
-  { href: "/admin/backstage-leads", label: "Solicitudes Backstage" },
+  { href: "/admin/fourvenues", label: "Fourvenues" },
+  { href: "/admin/backstage-leads", label: "Solicitudes" },
+  { href: "/admin/organizations", label: "Organizaciones" },
+  { href: "/admin/venues", label: "Recintos" },
   { href: "/admin/age-unlock", label: "Desbloqueo por edad" },
   { href: "/admin/refunds", label: "Reembolsos" },
   { href: "/admin/moderation", label: "Denuncias y soporte" },

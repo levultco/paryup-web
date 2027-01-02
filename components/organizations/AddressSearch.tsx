@@ -7,15 +7,31 @@ export type PickedPlace = {
   address: string;
   latitude: number;
   longitude: number;
+  city?: string;
+  postalCode?: string;
+  countryCode?: string;
   mapboxPlaceId: string;
 };
 
+type Named = { name?: string };
 type Feature = {
-  id: string;
-  text?: string;
-  place_name?: string;
-  center?: [number, number];
+  properties: {
+    mapbox_id: string;
+    name?: string;
+    full_address?: string;
+    place_formatted?: string;
+    coordinates?: { latitude: number; longitude: number };
+    context?: {
+      place?: Named;
+      locality?: Named;
+      postcode?: Named;
+      country?: { country_code?: string };
+    };
+  };
 };
+
+const label = ({ properties: p }: Feature) =>
+  p.full_address ?? [p.name, p.place_formatted].filter(Boolean).join(", ");
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
@@ -24,46 +40,52 @@ export function AddressSearch({
   className,
   disabled,
   placeholder,
+  initialValue = "",
+  onType,
   onPick,
 }: {
   className: string;
   disabled?: boolean;
   placeholder?: string;
+  initialValue?: string;
+  /** Se ha escrito algo que aún no se ha elegido de la lista. */
+  onType?: (query: string) => void;
   onPick: (place: PickedPlace) => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialValue);
   const [results, setResults] = useState<Feature[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
-  const skip = useRef(false);
+  // Lo ya elegido no se vuelve a buscar.
+  const settled = useRef(initialValue);
 
   useEffect(() => {
-    if (skip.current) {
-      skip.current = false;
-      return;
-    }
+    if (query === settled.current) return;
     const q = query.trim();
-    if (!TOKEN || q.length < 3) {
-      setResults([]);
-      return;
-    }
+    if (!TOKEN || q.length < 3) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({
+          q,
           access_token: TOKEN,
           autocomplete: "true",
           language: "es",
           limit: "6",
-          types: "poi,address,place,neighborhood,locality",
+          // Solo direcciones de España: una ciudad no sirve para situar un local.
+          types: "address,street",
+          country: "es",
+          proximity: "2.1734,41.3851",
         });
         const res = await fetch(
-          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(q)}.json?${params}`,
+          `https://api.mapbox.com/search/geocode/v6/forward?${params}`,
           { signal: controller.signal },
         );
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as { features?: Feature[] };
         setFailed(null);
-        setResults((data.features ?? []).filter((f) => f.center));
+        setResults(
+          (data.features ?? []).filter((f) => f.properties.coordinates),
+        );
       } catch (err) {
         if ((err as { name?: string }).name === "AbortError") return;
         setFailed(err instanceof Error ? err.message : "error");
@@ -77,16 +99,20 @@ export function AddressSearch({
   }, [query]);
 
   const pick = (f: Feature) => {
-    const [longitude, latitude] = f.center!;
-    skip.current = true;
-    setQuery(f.place_name ?? f.text ?? "");
+    const { coordinates, context, name, mapbox_id } = f.properties;
+    const picked = label(f).slice(0, 300);
+    settled.current = picked;
+    setQuery(picked);
     setResults([]);
     onPick({
-      name: (f.text ?? f.place_name ?? "").slice(0, 120),
-      address: (f.place_name ?? f.text ?? "").slice(0, 300),
-      latitude,
-      longitude,
-      mapboxPlaceId: f.id.slice(0, 200),
+      name: (name || picked).slice(0, 120),
+      address: picked,
+      latitude: coordinates!.latitude,
+      longitude: coordinates!.longitude,
+      city: (context?.place?.name ?? context?.locality?.name)?.slice(0, 80),
+      postalCode: context?.postcode?.name?.slice(0, 12),
+      countryCode: context?.country?.country_code?.slice(0, 2).toUpperCase(),
+      mapboxPlaceId: mapbox_id.slice(0, 200),
     });
   };
 
@@ -99,7 +125,11 @@ export function AddressSearch({
         disabled={disabled || !TOKEN}
         placeholder={placeholder}
         autoComplete="off"
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          if (e.target.value.trim().length < 3) setResults([]);
+          onType?.(e.target.value);
+        }}
       />
       {!TOKEN || failed ? (
         <p className="mt-1 text-xs text-white/40">
@@ -111,13 +141,13 @@ export function AddressSearch({
       {results.length > 0 ? (
         <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-2xl border border-white/15 bg-black">
           {results.map((f) => (
-            <li key={f.id}>
+            <li key={f.properties.mapbox_id}>
               <button
                 type="button"
                 onClick={() => pick(f)}
                 className="block w-full px-4 py-2.5 text-left text-sm text-white/80 hover:bg-white/10"
               >
-                {f.place_name}
+                {label(f)}
               </button>
             </li>
           ))}

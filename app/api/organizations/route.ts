@@ -40,6 +40,9 @@ export async function GET() {
       pendingInvites: Array.isArray(invitesData?.invites)
         ? invitesData.invites
         : [],
+      pendingActivations: Array.isArray(data?.pendingActivations)
+        ? data.pendingActivations
+        : [],
     };
     return NextResponse.json(access);
   } catch {
@@ -57,6 +60,10 @@ export async function POST(request: Request) {
   const slug = normalizeOrgSlug(
     typeof body?.slug === "string" ? body.slug : "",
   );
+  const leadId =
+    typeof body?.leadId === "string" && /^[\w-]{1,60}$/.test(body.leadId)
+      ? body.leadId
+      : null;
   const city = typeof body?.city === "string" ? body.city.trim() : "";
 
   if (name.length < 2 || name.length > 80 || !ORG_SLUG_REGEX.test(slug)) {
@@ -68,7 +75,12 @@ export async function POST(request: Request) {
       method: "POST",
       token,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, slug, ...(city ? { city } : {}) }),
+      body: JSON.stringify({
+        name,
+        slug,
+        ...(city ? { city } : {}),
+        ...(leadId ? { leadId } : {}),
+      }),
     });
     if (res.ok) return NextResponse.json(await res.json());
     const failure = await res.json().catch(() => null);
@@ -80,7 +92,9 @@ export async function POST(request: Request) {
           : res.status === 409
             ? failure?.code === "ORGANIZATION_LIMIT_REACHED"
               ? "limitReached"
-              : "slugTaken"
+              : String(failure?.code).startsWith("ACTIVATION_")
+                ? "activation"
+                : "slugTaken"
             : res.status === 400
               ? "invalid"
               : "generic";

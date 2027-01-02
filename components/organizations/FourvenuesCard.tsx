@@ -20,6 +20,8 @@ type Status = {
     id: string;
     status: string;
     rejectionReason: string | null;
+    /** Nació con la organización: mientras se revisa no usa el sistema nativo. */
+    fromSignup?: boolean;
     lastSyncAt: string | null;
     eventsSync?: SyncInfo | null;
     /** Solo existe una vez vinculada; el propietario nunca ve otras salas. */
@@ -32,7 +34,7 @@ const OPEN = ["ACTIVE", "SUSPENDED", "REVOKED"];
 /** Vinculación con Fourvenues: solicitud, estado y desconexión (la aprobación la hace ParyUp). */
 export function FourvenuesCard() {
   const { t, locale } = useI18n();
-  const { slug } = useOrg();
+  const { slug, reload } = useOrg();
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,8 @@ export function FourvenuesCard() {
   const open = !!link && OPEN.includes(link.status);
   const canRequest = !!status && !pending && !open;
   const rejected = link?.status === "REJECTED";
+  const fromSignup = pending && link?.fromSignup === true;
+  const native = status?.commercialMode === "NATIVE";
 
   const act = async (path: string, body: unknown, successText?: string) => {
     setBusy(true);
@@ -65,6 +69,8 @@ export function FourvenuesCard() {
     if (!r.ok) setError(r.data?.message ?? t("orgs.fv.actionError"));
     else if (successText) notify("success", successText, t("orgs.fv.requestSentText"));
     await load();
+    // La modalidad puede haber cambiado: el menú y los permisos se recalculan.
+    reload();
   };
 
   return (
@@ -78,6 +84,9 @@ export function FourvenuesCard() {
           <>
             <p className="text-[15px] font-semibold text-white">{t("orgs.fv.status.PENDING_REVIEW")}</p>
             <p className="text-[13px] text-white/50">{t("orgs.fv.pendingText")}</p>
+            <p className="text-[13px] text-white/50">
+              {t(fromSignup ? "orgs.fv.pendingSignup" : "orgs.fv.pendingNative")}
+            </p>
           </>
         ) : null}
 
@@ -117,6 +126,9 @@ export function FourvenuesCard() {
             {link?.rejectionReason ? (
               <p className="text-[13px] text-white/50">{link.rejectionReason}</p>
             ) : null}
+            {native ? (
+              <p className="text-[13px] text-white/50">{t("orgs.fv.worksNative")}</p>
+            ) : null}
           </>
         ) : null}
 
@@ -130,7 +142,10 @@ export function FourvenuesCard() {
             type="button"
             className={pillButton}
             disabled={busy}
-            onClick={() => void act(`fourvenues/link-requests/${link.id}/cancel`, {})}
+            onClick={() => {
+              if (!fromSignup || window.confirm(t("orgs.fv.cancelSignupConfirm")))
+                void act(`fourvenues/link-requests/${link.id}/cancel`, {});
+            }}
           >
             {t("orgs.fv.cancel")}
           </button>

@@ -42,6 +42,8 @@ const ERROR_KEYS: Record<string, string> = {
   TICKET_HAS_DEPENDENCIES: "orgs.ev.err.ticketDependencies",
   TICKET_CAPACITY_BELOW_COMMITTED: "orgs.ev.err.capacity",
   MIN_AGE_NOT_MET: "orgs.ev.err.minAge",
+  EVENT_VENUE_REQUIRED: "orgs.venue.required",
+  ORGANIZATION_VENUE_REQUIRED: "orgs.ed.needAddressAsk",
   BIRTHDATE_REQUIRED: "orgs.ev.err.birthdate",
 };
 

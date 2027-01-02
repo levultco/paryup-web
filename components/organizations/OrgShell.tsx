@@ -24,6 +24,7 @@ import {
   WidgetIcon,
 } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
+import { FourvenuesNotice } from "@/components/organizations/FourvenuesNotice";
 import { OrgAvatar, OrgName } from "@/components/organizations/OrgAvatar";
 import { useOrganizations } from "@/components/organizations/useOrganizations";
 import {
@@ -39,11 +40,14 @@ type OrgValue = {
   org: OrganizationProfile;
   role: OrganizationContext["role"];
   commercialMode: OrganizationContext["commercialMode"];
+  fourvenuesLinkStatus: OrganizationContext["fourvenuesLinkStatus"];
   capabilities: OrgCapabilities;
   /** Permiso del rol ∩ capacidad de la modalidad (NATIVE / FOURVENUES). */
   can: (permission: string) => boolean;
   /** Aplica en local los campos guardados para que todas las secciones los vean. */
   patchOrg: (patch: Partial<OrganizationProfile>) => void;
+  /** Relee permisos y modalidad (p. ej. al retirar la solicitud de Fourvenues). */
+  reload: () => void;
 };
 
 const OrgContext = createContext<OrgValue | null>(null);
@@ -103,6 +107,8 @@ export function OrgShell({
   const [state, setState] = useState<"loading" | "notFound" | "error">(
     "loading",
   );
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -126,7 +132,15 @@ export function OrgShell({
     return () => {
       active = false;
     };
-  }, [status, slug, router]);
+  }, [status, slug, router, version]);
+
+  // La solicitud la resuelve ParyUp desde otro sitio: al volver a la pestaña se comprueba.
+  const waiting = ctx?.capabilities.channelPending === true;
+  useEffect(() => {
+    if (!waiting) return;
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
+  }, [waiting, reload]);
 
   const patchOrg = useCallback((patch: Partial<OrganizationProfile>) => {
     setCtx((c) =>
@@ -182,12 +196,14 @@ export function OrgShell({
             org: ctx.organization,
             role: ctx.role,
             commercialMode: ctx.commercialMode,
+            fourvenuesLinkStatus: ctx.fourvenuesLinkStatus,
             capabilities: ctx.capabilities,
             can: (p) => hasOrgAccess(ctx.permissions, ctx.capabilities, p),
             patchOrg,
+            reload,
           }
         : null,
-    [ctx, slug, patchOrg],
+    [ctx, slug, patchOrg, reload],
   );
 
   if (!value) {
@@ -210,6 +226,17 @@ export function OrgShell({
   }
 
   const base = `/${slug}`;
+  const isVisible = (n: (typeof NAV)[number]) =>
+    (!n.permission || value.can(n.permission)) &&
+    (!n.capability || value.capabilities[n.capability]);
+  // En espera de Fourvenues, un enlace directo a una herramienta nativa explica por qué no está.
+  const blocked =
+    value.capabilities.channelPending &&
+    (pathname.startsWith(`${base}/events/new`) ||
+      NAV.some(
+        (n) =>
+          n.segment && pathname.startsWith(`${base}${n.segment}`) && !isVisible(n),
+      ));
   const canSwitch =
     access.status === "ready" &&
     (access.organizations.length > 1 || access.canCreateOrganization);
@@ -233,11 +260,7 @@ export function OrgShell({
             aria-label={t("orgs.title")}
             className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1 lg:flex-col lg:overflow-visible"
           >
-            {NAV.filter(
-              (n) =>
-                (!n.permission || value.can(n.permission)) &&
-                (!n.capability || value.capabilities[n.capability]),
-            ).map(
+            {NAV.filter(isVisible).map(
               ({ key, segment, Icon }) => {
                 const href = `${base}${segment}`;
                 const active =
@@ -256,11 +279,7 @@ export function OrgShell({
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px]" />
-                    {t(
-                      key === "overview" && value.capabilities.channelHome
-                        ? "orgs.nav.home"
-                        : `orgs.nav.${key}`,
-                    )}
+                    {t(`orgs.nav.${key}`)}
                   </Link>
                 );
               },
@@ -281,7 +300,7 @@ export function OrgShell({
         </aside>
         <div className="min-w-0 flex-1">
           {planNotice}
-          {children}
+          {blocked ? <FourvenuesNotice kind="pending" /> : children}
         </div>
       </div>
     </OrgContext>

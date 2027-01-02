@@ -49,6 +49,15 @@ describe("permiso ∩ capacidad (modalidad comercial)", () => {
     expect(hasOrgAccess(owner, fourvenues, ORG_PERMISSIONS.fourvenuesLinkManage)).toBe(true);
   });
 
+  test("vinculada con ventas anteriores: se ven y se reembolsan, sin crear nada nuevo", () => {
+    const legacy = { ...fourvenues, nativeLegacy: true, nativeEventManage: true };
+    const perms = [ORG_PERMISSIONS.statsView, ORG_PERMISSIONS.refundsManage, ...owner];
+    expect(hasOrgAccess(perms, legacy, ORG_PERMISSIONS.statsView)).toBe(true);
+    expect(hasOrgAccess(perms, legacy, ORG_PERMISSIONS.refundsManage)).toBe(true);
+    expect(hasOrgAccess(perms, legacy, ORG_PERMISSIONS.eventsCreate)).toBe(false);
+    expect(hasOrgAccess(perms, fourvenues, ORG_PERMISSIONS.statsView)).toBe(false);
+  });
+
   test("ADMIN_SUPER no salta las capacidades", () => {
     expect(hasOrgAccess(["admin:super"], fourvenues, ORG_PERMISSIONS.eventsCreate)).toBe(false);
     expect(hasOrgAccess(["admin:super"], NATIVE_ORG_CAPABILITIES, ORG_PERMISSIONS.eventsCreate)).toBe(true);

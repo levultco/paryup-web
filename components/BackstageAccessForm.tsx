@@ -4,12 +4,13 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { CheckIcon } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
-import { Dialog } from "@/components/organizations/promoters-ui";
+import { Dialog, Switch } from "@/components/organizations/promoters-ui";
 import { Select } from "@/components/organizations/select";
+import type { OrganizationType } from "@/lib/organizations";
 import { notify } from "@/lib/toast";
 
 type System = "none" | "fourvenues" | "other";
-type Field = "name" | "email" | "venue" | "city" | "system";
+type Field = "name" | "email" | "type" | "venue" | "city" | "system";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -48,9 +49,11 @@ export default function BackstageAccessForm({
   const [form, setForm] = useState({
     name: "",
     email: "",
+    type: "" as OrganizationType | "",
     venue: "",
     city: "",
     system: "" as System | "",
+    wantsFourvenues: false,
     phone: "",
     message: "",
     website: "", // trampa anti-spam
@@ -74,6 +77,7 @@ export default function BackstageAccessForm({
     if (!form.email.trim()) next.email = required;
     else if (!EMAIL_RE.test(form.email.trim()))
       next.email = t("backstage.form.invalidEmail");
+    if (!form.type) next.type = required;
     if (!form.venue.trim()) next.venue = required;
     if (!form.city.trim()) next.city = required;
     if (!form.system) next.system = required;
@@ -110,9 +114,11 @@ export default function BackstageAccessForm({
           ...f,
           name: "",
           email: "",
+          type: "",
           venue: "",
           city: "",
           system: "",
+          wantsFourvenues: false,
           phone: "",
           message: "",
         }));
@@ -226,8 +232,29 @@ export default function BackstageAccessForm({
               onChange={(e) => set("email", e.target.value)}
             />
           </Label>
+          <Label text={t("backstage.form.type")} error={errors.type}>
+            <Select
+              className="w-full"
+              dimEmpty
+              label={t("backstage.form.type")}
+              placeholder={t("backstage.form.systemPlaceholder")}
+              value={form.type}
+              onChange={(v) => set("type", v)}
+              options={(["CLUB", "PROMOTER"] as const).map((v) => ({
+                value: v,
+                label: t(`backstage.form.type.${v}`),
+              }))}
+            />
+          </Label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Label text={t("backstage.form.venue")} error={errors.venue}>
+            <Label
+              text={t(
+                form.type
+                  ? `backstage.form.venue.${form.type}`
+                  : "backstage.form.venue",
+              )}
+              error={errors.venue}
+            >
               <input
                 className={input}
                 value={form.venue}
@@ -237,7 +264,14 @@ export default function BackstageAccessForm({
                 onChange={(e) => set("venue", e.target.value)}
               />
             </Label>
-            <Label text={t("backstage.form.city")} error={errors.city}>
+            <Label
+              text={t(
+                form.type === "PROMOTER"
+                  ? "backstage.form.cityPromoter"
+                  : "backstage.form.city",
+              )}
+              error={errors.city}
+            >
               <input
                 className={input}
                 value={form.city}
@@ -256,12 +290,29 @@ export default function BackstageAccessForm({
               placeholder={t("backstage.form.systemPlaceholder")}
               value={form.system}
               onChange={(v) => set("system", v)}
-              options={(["none", "fourvenues", "other"] as const).map((v) => ({
+              options={(["fourvenues", "other", "none"] as const).map((v) => ({
                 value: v,
                 label: t(`backstage.form.sys.${v}`),
               }))}
             />
           </Label>
+          {form.system === "fourvenues" ? (
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[15px] text-white">
+                  {t("backstage.form.fv")}
+                </p>
+                <p className="mt-0.5 text-[13px] leading-snug text-white/45">
+                  {t("backstage.form.fvHint")}
+                </p>
+              </div>
+              <Switch
+                label={t("backstage.form.fv")}
+                checked={form.wantsFourvenues}
+                onChange={(v) => set("wantsFourvenues", v)}
+              />
+            </div>
+          ) : null}
           <Label text={t("backstage.form.phone")}>
             <input
               className={input}

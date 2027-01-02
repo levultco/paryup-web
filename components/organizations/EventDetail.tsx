@@ -121,7 +121,7 @@ export function EventDetail({ eventId }: { eventId: string }) {
           <p className="truncate text-sm text-white/45">
             {[
               event.date ? dateFormat.format(new Date(event.date)) : null,
-              event.location,
+              event.location || t("orgs.venue.pending"),
             ]
               .filter(Boolean)
               .join(" · ")}

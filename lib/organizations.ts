@@ -1,11 +1,19 @@
 export type OrgRole = "OWNER" | "MANAGER" | "STAFF" | "PROMOTER" | "SECURITY";
 
+/**
+ * CLUB: sala con ubicación habitual. PROMOTER: promotora que organiza en distintos sitios.
+ * No confundir con el rol PROMOTER (RRPP) de un equipo.
+ */
+export type OrganizationType = "CLUB" | "PROMOTER";
+
 export type OrgSummary = {
   id: string;
   name: string;
   slug: string;
   logo: string | null;
   isVerified: boolean;
+  /** null: sin clasificar; se comporta como una sala. */
+  type?: OrganizationType | null;
 };
 
 export type MyOrganization = {
@@ -36,7 +44,8 @@ export type OrgCapabilities = Record<
   | "nativeInsights"
   | "nativeLegacy"
   | "externalCatalog"
-  | "channelHome",
+  | "channelHome"
+  | "channelPending",
   boolean
 >;
 
@@ -53,6 +62,15 @@ export const NATIVE_ORG_CAPABILITIES: OrgCapabilities = {
   nativeLegacy: false,
   externalCatalog: false,
   channelHome: false,
+  channelPending: false,
+};
+
+/** Solicitud pagada que aún no ha creado su organización. */
+export type PendingActivation = {
+  leadId: string;
+  venue: string;
+  city: string;
+  type: OrganizationType | null;
 };
 
 export type OrganizationsAccess = {
@@ -61,6 +79,7 @@ export type OrganizationsAccess = {
   ownedOrganizations: number;
   organizations: MyOrganization[];
   pendingInvites: PendingInvite[];
+  pendingActivations: PendingActivation[];
 };
 
 /** Permisos efectivos del usuario en una organización (los calcula el backend). */
@@ -91,7 +110,9 @@ export const ORG_PERMISSIONS = {
  * Capacidad que exige cada permiso nativo (espejo de `@RequireCapabilities` en el backend).
  * Así toda la web combina rol y modalidad en un único punto: `can()` del panel.
  */
-const PERMISSION_CAPABILITY: Partial<Record<string, keyof OrgCapabilities>> = {
+const PERMISSION_CAPABILITY: Partial<
+  Record<string, keyof OrgCapabilities | readonly (keyof OrgCapabilities)[]>
+> = {
   [ORG_PERMISSIONS.eventsCreate]: "nativeEventCreate",
   [ORG_PERMISSIONS.eventsPublish]: "nativeEventCreate",
   [ORG_PERMISSIONS.eventsEdit]: "nativeEventManage",
@@ -102,7 +123,8 @@ const PERMISSION_CAPABILITY: Partial<Record<string, keyof OrgCapabilities>> = {
   [ORG_PERMISSIONS.refundsView]: "nativeEventManage",
   [ORG_PERMISSIONS.refundsManage]: "nativeEventManage",
   [ORG_PERMISSIONS.accessRequestsManage]: "nativeInbox",
-  [ORG_PERMISSIONS.statsView]: "nativeInsights",
+  // Ventas y pedidos de cada evento: también los anteriores a vincularse con Fourvenues.
+  [ORG_PERMISSIONS.statsView]: ["nativeInsights", "nativeLegacy"],
   [ORG_PERMISSIONS.promotersManage]: "nativePromoters",
   [ORG_PERMISSIONS.promotersSettle]: "nativePromoterSettlement",
   [ORG_PERMISSIONS.accessControlView]: "nativeScanner",
@@ -117,12 +139,18 @@ export function hasOrgAccess(
   const allowed =
     permissions.includes(permission) || permissions.includes("admin:super");
   const capability = PERMISSION_CAPABILITY[permission];
-  return allowed && (!capability || capabilities[capability]);
+  return (
+    allowed &&
+    (!capability || [capability].flat().some((c) => capabilities[c]))
+  );
 }
 
 export type OrganizationProfile = OrgSummary & {
   bio: string | null;
   city: string | null;
+  address: string | null;
+  /** Recinto habitual de una promotora (opcional). */
+  defaultLocation?: { id: string; name: string; address: string } | null;
   banner: string | null;
   socialLinks: Record<string, string> | null;
   createdAt: string;

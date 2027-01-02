@@ -4,6 +4,7 @@ import { es } from "@/lib/i18n/es";
 import {
   activityKey,
   channelEmptyKey,
+  channelOperations,
   syncPhaseKey,
   syncState,
   type FourvenuesHome,
@@ -92,4 +93,16 @@ describe("Inicio de organización Fourvenues (web)", () => {
       expect(`orgs.fvSync.${k}` in en).toBe(true);
     }
   });
+});
+
+test("las operaciones no incluyen la importación de eventos ni la vinculación", () => {
+  const item = (type: FourvenuesHome["activity"][number]["type"]) => ({ id: type, type, at: "", label: "Fiesta" });
+  const shown = channelOperations(
+    (["EVENT_SYNCED", "LINK_STATUS", "TICKET_PURCHASE", "LIST_SIGNUP", "TICKET_REFUND"] as const).map(item),
+  );
+  expect(shown.map((i) => activityKey(i).key)).toEqual([
+    "orgs.fvHome.act.ticket",
+    "orgs.fvHome.act.listSignup",
+    "orgs.fvHome.act.refund",
+  ]);
 });

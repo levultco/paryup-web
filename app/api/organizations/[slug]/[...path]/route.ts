@@ -7,6 +7,7 @@ import { resolveMembership, sessionToken } from "@/lib/organizations-server";
 const ALLOWED: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^overview$/ },
   { method: "GET", pattern: /^locations$/ },
+  { method: "GET", pattern: /^venues$/ },
   { method: "GET", pattern: /^reserved-areas$/ },
   { method: "POST", pattern: /^reserved-areas$/ },
   { method: "PATCH", pattern: /^reserved-areas\/[\w-]+$/ },

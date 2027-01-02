@@ -28,8 +28,11 @@ import {
  */
 function destinationUrl(): string {
   const params = new URLSearchParams(window.location.search);
-  if (params.get("to") !== "backstage") return "/";
   const raw = params.get("next");
+  if (params.get("to") !== "backstage") {
+    // Enlace de activación de Backstage: única página de la web principal a la que se vuelve.
+    return raw?.startsWith("/backstage/activar?") ? raw : "/";
+  }
   const next = raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
   if (process.env.NODE_ENV !== "production") {
     return `/api/session/handoff?next=${encodeURIComponent(next)}`;

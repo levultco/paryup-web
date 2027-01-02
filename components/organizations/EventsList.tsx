@@ -50,7 +50,7 @@ export function StatusBadge({ status }: { status: EventStatus }) {
 
 export function EventsList() {
   const { t, locale } = useI18n();
-  const { slug, org, can } = useOrg();
+  const { slug, org, can, capabilities } = useOrg();
   const canCreate = can(ORG_PERMISSIONS.eventsCreate);
   const base = `/${slug}/events`;
 
@@ -199,7 +199,13 @@ export function EventsList() {
           </p>
           {!(query || status) ? (
             <p className="mt-2 max-w-sm text-white/55">
-              {t("orgs.ev.emptyText")}
+              {t(
+                capabilities.channelPending
+                  ? "orgs.fv.notice.noEvents"
+                  : capabilities.channelHome
+                    ? "orgs.fv.notice.noEventsLinked"
+                    : "orgs.ev.emptyText",
+              )}
             </p>
           ) : null}
           {canCreate && !(query || status) ? (
@@ -253,7 +259,9 @@ export function EventsList() {
                           aria-hidden
                           className="h-3.5 w-3.5 shrink-0"
                         />
-                        <span className="truncate">{event.location}</span>
+                        <span className="truncate">
+                          {event.location || t("orgs.venue.pending")}
+                        </span>
                       </span>
                       {event.minAge || !event.isPublic ? (
                         <span className="mt-1 flex gap-1.5">

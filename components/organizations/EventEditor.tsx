@@ -1,6 +1,5 @@
 "use client";
 
-import { AddressSearch } from "@/components/organizations/AddressSearch";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,10 +24,16 @@ import { intlLocale } from "@/lib/i18n";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
 import { CancelEventDialog } from "@/components/organizations/refund-dialogs";
 import { Select } from "@/components/organizations/select";
-import { Segmented, SwitchRow } from "@/components/organizations/promoters-ui";
+import { SwitchRow } from "@/components/organizations/promoters-ui";
 import { FormSkeleton } from "@/components/organizations/skeletons";
 import { ImageSlot } from "@/components/organizations/image-slot";
 import { Flash } from "@/components/organizations/flash";
+import {
+  VenueAddress,
+  VenueAddressRequired,
+  type Loc,
+} from "@/components/organizations/VenueAddress";
+import { VenuePicker } from "@/components/organizations/VenuePicker";
 import { ArrowLeftIcon } from "@/components/icons/solar";
 
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -66,7 +71,6 @@ type RawEvent = {
 const unwrap = (data: unknown): RawEvent =>
   ((data as { event?: RawEvent } | null)?.event ?? data) as RawEvent;
 
-type Loc = { id: string; name: string; address: string };
 type Template = {
   id: string;
   name: string;
@@ -92,10 +96,8 @@ type Form = {
   coverImage: string;
   start: string;
   end: string;
-  locMode: "saved" | "custom";
-  locationId: string;
-  locationName: string;
-  address: string;
+  /** Sitio elegido a mano; sin él, el de la sala o el que ya tenía el evento. */
+  place: Loc | null;
   isPublic: boolean;
   capacity: string;
   minAge: string;
@@ -107,10 +109,7 @@ const EMPTY: Form = {
   coverImage: "",
   start: "",
   end: "",
-  locMode: "custom",
-  locationId: "",
-  locationName: "",
-  address: "",
+  place: null,
   isPublic: true,
   capacity: "",
   minAge: "",
@@ -175,10 +174,7 @@ function toForm(event: RawEvent): Form {
     coverImage: event.coverImage ?? "",
     start: utcToZonedInput(event.date, DISCOVERY_TZ),
     end: utcToZonedInput(event.endDate, DISCOVERY_TZ),
-    locMode: event.organizationLocationId ? "saved" : "custom",
-    locationId: event.organizationLocationId ?? "",
-    locationName: event.organizationLocationId ? "" : (event.location ?? ""),
-    address: event.organizationLocationId ? "" : (event.address ?? ""),
+    place: null,
     isPublic: event.isPublic !== false,
     capacity: event.capacity ? String(event.capacity) : "",
     minAge: event.minAge ? String(event.minAge) : "",
@@ -211,7 +207,11 @@ export function EventEditor({ eventId }: { eventId?: string }) {
   const [status, setStatus] = useState<EventStatus>("DRAFT");
   const [tickets, setTickets] = useState<EventTicket[]>([]);
   const [ticketBaseline, setTicketBaseline] = useState<EventTicket[]>([]);
+  const isPromoter = org.type === "PROMOTER";
   const [locations, setLocations] = useState<Loc[]>([]);
+  const venue = locations.find((l) => l.isPrimary) ?? null;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [savedPlace, setSavedPlace] = useState({ name: "", address: "" });
   const [templates, setTemplates] = useState<Template[]>([]);
   const [picked, setPicked] = useState<
     Record<string, { price: string; capacity: string }>
@@ -267,6 +267,10 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     const next = toForm(event);
     setForm(next);
     setBaseline(next);
+    setSavedPlace({
+      name: event.location ?? "",
+      address: event.address ?? "",
+    });
     setStatus(event.status);
     const list = toTickets(event);
     setTickets(list);
@@ -317,10 +321,19 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     };
   }, [slug, canTickets, eventId]);
 
+  // Sin elegir nada, un evento nuevo va al recinto habitual; los ya creados conservan el suyo.
+  const keepsOwn = external || (isEdit && (isPromoter || !!savedPlace.address));
+  const chosen = form.place ?? (keepsOwn ? null : venue);
+  const place = chosen ?? savedPlace;
+
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setMessage(null);
     setErrors((e) => ({ ...e, [key]: undefined }));
     setForm((f) => ({ ...f, [key]: value }));
+  };
+  const setPlace = (value: Loc | null) => {
+    setErrors((e) => ({ ...e, location: undefined }));
+    set("place", value);
   };
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
 
@@ -334,20 +347,10 @@ export function EventEditor({ eventId }: { eventId?: string }) {
       if (tpl.eventName) next.name = tpl.eventName;
       if (tpl.description) next.description = tpl.description;
       if (tpl.imageUrl) next.coverImage = tpl.imageUrl;
-      const loc = tpl.location;
-      if (loc) {
-        if (
-          loc.organizationLocationId &&
-          locations.some((l) => l.id === loc.organizationLocationId)
-        ) {
-          next.locMode = "saved";
-          next.locationId = loc.organizationLocationId;
-        } else {
-          next.locMode = "custom";
-          next.locationName = loc.locationName;
-          next.address = loc.address ?? "";
-        }
-      }
+      const tplPlace = locations.find(
+        (l) => l.id === tpl.location?.organizationLocationId,
+      );
+      if (isPromoter && tplPlace) next.place = tplPlace;
       if (tpl.startTime) {
         const day =
           f.start.slice(0, 10) ||
@@ -391,17 +394,18 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     const endIso = form.end ? zonedToUtcISO(form.end, DISCOVERY_TZ) : null;
     if (form.end && (!endIso || (startIso && endIso <= startIso)))
       next.end = t("orgs.ed.errEnd");
-    const loc = locations.find((l) => l.id === form.locationId);
-    if (form.locMode === "saved" ? !loc : !form.locationName.trim())
-      next.location = t("orgs.ed.errLocation");
-    // La dirección es obligatoria y debe elegirse del buscador (guarda las coordenadas).
-    else if (!loc) next.address = t("orgs.ed.errAddress");
+    if (!place.address) {
+      // La promotora puede guardar un borrador sin sitio; para publicar hace falta.
+      if (!isPromoter) next.location = t("orgs.ed.errVenue");
+      else if (forPublish || status === "PUBLISHED")
+        next.location = t("orgs.venue.required");
+    }
     if (form.capacity.trim() && !/^[1-9]\d*$/.test(form.capacity.trim()))
       next.capacity = t("orgs.ed.errCapacity");
     if (forPublish && !isEdit && Object.keys(picked).length === 0)
       next.tickets = t("orgs.ed.errTickets");
     setErrors(next);
-    return { ok: Object.keys(next).length === 0, startIso, endIso, loc };
+    return { ok: Object.keys(next).length === 0, startIso, endIso };
   };
 
   const fail = (res: { status: number; data: unknown }) => {
@@ -413,17 +417,18 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     });
   };
 
-  const body = (startIso: string | null, endIso: string | null, loc?: Loc) => ({
+  const body = (startIso: string | null, endIso: string | null) => ({
     name: form.name.trim(),
     description: form.description.trim(),
     date: startIso,
     endDate: endIso ?? (isEdit ? null : undefined),
-    location: form.locMode === "saved" ? loc?.name : form.locationName.trim(),
-    address:
-      form.locMode === "saved"
-        ? loc?.address
-        : form.address.trim() || undefined,
-    organizationLocationId: form.locMode === "saved" ? loc?.id : undefined,
+    ...(chosen
+      ? {
+          location: chosen.name,
+          address: chosen.address,
+          organizationLocationId: chosen.id,
+        }
+      : {}),
     capacity: form.capacity.trim()
       ? Number(form.capacity.trim())
       : isEdit
@@ -441,7 +446,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     inFlight.current = true;
     setBusy(mode);
     setMessage(null);
-    const payload: Record<string, unknown> = body(v.startIso, v.endIso, v.loc);
+    const payload: Record<string, unknown> = body(v.startIso, v.endIso);
     if (!isEdit) {
       payload.status = mode === "publish" ? "PUBLISHED" : "DRAFT";
       payload.tickets = Object.entries(picked).map(([ticketTypeId, o]) => ({
@@ -644,11 +649,22 @@ export function EventEditor({ eventId }: { eventId?: string }) {
     );
   }
 
+  if (!isEdit && !isPromoter && !org.address) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Link href={base} className={`${pillButton} self-start`}>
+          {t("orgs.ed.back")}
+        </Link>
+        <VenueAddressRequired
+          slug={slug}
+          canEditProfile={can(ORG_PERMISSIONS.profileEdit)}
+        />
+      </div>
+    );
+  }
+
   const startIso = zonedToUtcISO(form.start, DISCOVERY_TZ);
-  const previewLocation =
-    form.locMode === "saved"
-      ? locations.find((l) => l.id === form.locationId)?.name
-      : form.locationName.trim();
+  const previewLocation = place.name;
   const prices = isEdit
     ? tickets
         .filter((x) => x.isVisible && x.price !== "")
@@ -774,97 +790,28 @@ export function EventEditor({ eventId }: { eventId?: string }) {
           </Card>
 
           <Card title={t("orgs.ed.where")}>
-            <div className="flex flex-col gap-5">
-              {locations.length > 0 ? (
-                <Segmented
-                  label={t("orgs.ed.savedLocation")}
-                  value={form.locMode}
-                  disabled={readOnly}
-                  onChange={(mode) => set("locMode", mode)}
-                  options={(["saved", "custom"] as const).map((mode) => ({
-                    value: mode,
-                    label: t(
-                      mode === "saved"
-                        ? "orgs.ed.savedLocation"
-                        : "orgs.ed.customLocation",
-                    ),
-                  }))}
-                />
-              ) : (
-                <p className="text-xs text-white/40">
-                  {t("orgs.ed.noSavedLocations")}
-                </p>
-              )}
-              {form.locMode === "saved" && locations.length > 0 ? (
-                <Field
-                  label={t("orgs.ed.savedLocation")}
-                  error={errors.location}
-                >
-                  <Select
-                    className="w-full"
-                    dimEmpty
-                    value={form.locationId}
-                    disabled={readOnly}
-                    label={t("orgs.ed.chooseLocation")}
-                    onChange={(v) => set("locationId", v)}
-                    options={[
-                      { value: "", label: t("orgs.ed.chooseLocation") },
-                      ...locations.map((l) => ({
-                        value: l.id,
-                        label: `${l.name} · ${l.address}`,
-                      })),
-                    ]}
-                  />
-                </Field>
-              ) : (
-                <>
-                  <Field
-                    label={t("orgs.ed.locationName")}
-                    error={errors.location}
-                  >
-                    <input
-                      className={input}
-                      value={form.locationName}
-                      maxLength={200}
-                      disabled={readOnly}
-                      onChange={(e) => set("locationName", e.target.value)}
-                    />
-                  </Field>
-                  <Field label={t("orgs.ed.address")} error={errors.address}>
-                    <AddressSearch
-                      className={input}
-                      disabled={readOnly}
-                      onPick={async (place) => {
-                        // Guarda la localización con coordenadas y la selecciona: así el evento sale en el descubrimiento.
-                        const res = await api<{ location: Loc }>(
-                          slug,
-                          "locations",
-                          {
-                            method: "POST",
-                            body: {
-                              ...place,
-                              name: form.locationName.trim() || place.name,
-                            },
-                          },
-                        );
-                        const created = res.data?.location;
-                        if (!res.ok || !created) {
-                          set("address", place.address);
-                          return;
-                        }
-                        setLocations((prev) =>
-                          prev.some((l) => l.id === created.id)
-                            ? prev
-                            : [...prev, created],
-                        );
-                        set("locationId", created.id);
-                        set("locMode", "saved");
-                      }}
-                    />
-                  </Field>
-                </>
-              )}
-            </div>
+            <VenueAddress
+              name={place.name}
+              address={place.address}
+              isPromoter={isPromoter}
+              hint={isPromoter && !external ? t("orgs.venue.hint") : undefined}
+              onUseVenue={
+                !readOnly &&
+                !isPromoter &&
+                venue &&
+                place.address !== venue.address
+                  ? () => setPlace(isEdit ? venue : null)
+                  : undefined
+              }
+              onChoose={
+                !readOnly && can(ORG_PERMISSIONS.eventsCreate)
+                  ? () => setPickerOpen(true)
+                  : undefined
+              }
+            />
+            {errors.location ? (
+              <p className="mt-2 text-xs text-red-400">{errors.location}</p>
+            ) : null}
           </Card>
 
           <Card title={t("orgs.ed.access")}>
@@ -1161,10 +1108,7 @@ export function EventEditor({ eventId }: { eventId?: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <Flash message={message} />
               {message.settings ? (
-                <Link
-                  href={`/${slug}/settings`}
-                  className={pillButton}
-                >
+                <Link href={`/${slug}/settings`} className={pillButton}>
                   {t("orgs.ed.goSettings")}
                 </Link>
               ) : null}
@@ -1359,6 +1303,17 @@ export function EventEditor({ eventId }: { eventId?: string }) {
           </div>
         </aside>
       </div>
+      <VenuePicker
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        slug={slug}
+        onPick={(loc) => {
+          setLocations((list) =>
+            list.some((l) => l.id === loc.id) ? list : [...list, loc],
+          );
+          setPlace(loc);
+        }}
+      />
     </div>
   );
 }

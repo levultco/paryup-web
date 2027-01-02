@@ -23,10 +23,12 @@ type Picked = { file: File; url: string } | null;
 export function CreateOrganizationPhotos({
   slug,
   name,
+  leadId,
   onBack,
 }: {
   slug: string;
   name: string;
+  leadId?: string;
   onBack: (slugTaken?: boolean) => void;
 }) {
   const router = useRouter();
@@ -84,7 +86,7 @@ export function CreateOrganizationPhotos({
       const res = await fetch("/api/organizations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug }),
+        body: JSON.stringify({ name, slug, leadId }),
       });
       const data = await res.json().catch(() => null);
       if (res.status === 401) return router.replace("/login?next=/new");
@@ -95,6 +97,8 @@ export function CreateOrganizationPhotos({
             ? t("orgs.form.forbidden")
             : data?.code === "limitReached"
               ? t("orgs.form.limitReached")
+              : data?.code === "activation"
+                ? t("orgs.form.activationUsed")
               : data?.code === "invalid"
                 ? t("orgs.form.invalidSlug")
                 : t("orgs.form.generic"),

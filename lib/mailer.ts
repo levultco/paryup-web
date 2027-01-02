@@ -41,13 +41,15 @@ export type AccessRequest = {
   email: string;
   venue: string;
   city: string;
+  type: "CLUB" | "PROMOTER";
   system: "none" | "fourvenues" | "other";
+  wantsFourvenues: boolean;
   phone: string;
   message: string;
 };
 
 const SYSTEM_LABEL: Record<AccessRequest["system"], string> = {
-  none: "Ninguno todavía",
+  none: "No utiliza ninguna plataforma",
   fourvenues: "Fourvenues",
   other: "Otro sistema",
 };
@@ -90,9 +92,13 @@ export async function sendAccessRequest(
   const rows: [string, string][] = [
     ["Nombre", req.name],
     ["Correo", req.email],
+    ["Tipo", req.type === "PROMOTER" ? "Promotora" : "Discoteca o sala"],
     ["Sala / organización", req.venue],
     ["Ciudad", req.city],
     ["Sistema actual", SYSTEM_LABEL[req.system]],
+    ...(req.wantsFourvenues
+      ? [["Integrar Fourvenues", "Sí, lo solicita"] as [string, string]]
+      : []),
     ["Teléfono", req.phone || "—"],
     ["Mensaje", req.message || "—"],
   ];

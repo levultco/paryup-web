@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { useOrg } from "@/components/organizations/OrgShell";
@@ -16,6 +17,12 @@ import { ORG_PERMISSIONS } from "@/lib/organizations";
 import { SOCIAL_PLATFORMS } from "@/lib/social";
 import { ImageSlot } from "@/components/organizations/image-slot";
 import { Flash } from "@/components/organizations/flash";
+import {
+  AddressSearch,
+  type PickedPlace,
+} from "@/components/organizations/AddressSearch";
+import { VenueAddress } from "@/components/organizations/VenueAddress";
+import { VenuePicker } from "@/components/organizations/VenuePicker";
 
 const MAX_BYTES = 12 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -24,7 +31,9 @@ const BIO_MAX = 240;
 type Draft = {
   name: string;
   bio: string;
-  city: string;
+  address: string;
+  /** Recinto habitual (solo promotoras). */
+  venue: { id: string; name: string; address: string } | null;
   logo: string;
   banner: string;
   links: Record<string, string>;
@@ -51,19 +60,26 @@ const inputClass =
 
 export function ProfileEditor() {
   const { t } = useI18n();
+  const router = useRouter();
   const { slug, org, can, patchOrg } = useOrg();
   const canEdit = can(ORG_PERMISSIONS.profileEdit);
+  const isPromoter = org.type === "PROMOTER";
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const initial = (): Draft => ({
     name: org.name,
     bio: org.bio ?? "",
-    city: org.city ?? "",
+    address: org.address ?? "",
+    venue: org.defaultLocation ?? null,
     logo: org.logo ?? "",
     banner: org.banner ?? "",
     links: { ...(org.socialLinks ?? {}) },
   });
   const [draft, setDraft] = useState<Draft>(initial);
   const [saved, setSaved] = useState<Draft>(initial);
+  // La dirección solo cuenta si se elige de la lista: así lleva coordenadas.
+  const [place, setPlace] = useState<PickedPlace | null>(null);
+  const [addressKey, setAddressKey] = useState(0);
   const [uploading, setUploading] = useState<"logo" | "banner" | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{
@@ -84,10 +100,13 @@ export function ProfileEditor() {
   const dirty =
     draft.name.trim() !== saved.name ||
     draft.bio.trim() !== saved.bio ||
-    draft.city.trim() !== saved.city ||
+    draft.address.trim() !== saved.address ||
+    draft.venue?.id !== saved.venue?.id ||
     draft.logo !== saved.logo ||
     draft.banner !== saved.banner ||
     JSON.stringify(clean(draft.links)) !== JSON.stringify(clean(saved.links));
+  const addressOk =
+    draft.address.trim() === saved.address || place?.address === draft.address;
   const nameOk =
     draft.name.trim().length >= 2 && draft.name.trim().length <= 80;
 
@@ -139,13 +158,15 @@ export function ProfileEditor() {
   };
 
   const save = async () => {
-    if (!dirty || !nameOk || saving) return;
+    if (!dirty || !nameOk || !addressOk || saving) return;
     setSaving(true);
     setMessage(null);
     const body: Record<string, unknown> = {};
     if (draft.name.trim() !== saved.name) body.name = draft.name.trim();
     if (draft.bio.trim() !== saved.bio) body.bio = draft.bio.trim();
-    if (draft.city.trim() !== saved.city) body.city = draft.city.trim();
+    if (place && draft.address.trim() !== saved.address) body.location = place;
+    if (draft.venue?.id !== saved.venue?.id)
+      body.defaultLocationId = draft.venue?.id ?? null;
     if (draft.logo !== saved.logo) body.logo = draft.logo;
     if (draft.banner !== saved.banner) body.banner = draft.banner;
     if (
@@ -174,24 +195,36 @@ export function ProfileEditor() {
       ...draft,
       name: draft.name.trim(),
       bio: draft.bio.trim(),
-      city: draft.city.trim(),
+      address: draft.address.trim(),
       links: clean(draft.links),
     };
     setDraft(next);
     setSaved(next);
+    setPlace(null);
     patchOrg({
       name: next.name,
       bio: next.bio || null,
-      city: next.city || null,
+      address: next.address || null,
+      defaultLocation: next.venue,
       logo: next.logo || null,
       banner: next.banner || null,
       socialLinks: Object.keys(next.links).length ? next.links : null,
     });
+    // Venía de crear un evento sin dirección: vuelve a donde estaba.
+    if (
+      next.address &&
+      new URLSearchParams(window.location.search).get("next") === "event"
+    ) {
+      router.push(`/${slug}/events/new`);
+      return;
+    }
     setMessage({ tone: "success", text: t("orgs.pf.saved") });
   };
 
   const discard = () => {
     setDraft(saved);
+    setPlace(null);
+    setAddressKey((k) => k + 1);
     setMessage(null);
   };
 
@@ -290,19 +323,73 @@ export function ProfileEditor() {
                   {draft.bio.length}/{BIO_MAX}
                 </span>
               </label>
-              <label
-                id="city"
-                className="flex scroll-mt-32 flex-col gap-2 text-sm text-white/55"
-              >
-                {t("orgs.pf.city")}
-                <input
-                  className={inputClass}
-                  value={draft.city}
-                  maxLength={80}
-                  disabled={!canEdit}
-                  onChange={(e) => set("city", e.target.value)}
-                />
-              </label>
+              {isPromoter ? (
+                can(ORG_PERMISSIONS.eventsCreate) ? (
+                  <div id="address" className="scroll-mt-32">
+                    <p className="mb-2 text-sm text-white/55">
+                      {t("orgs.pf.defaultVenue")}
+                    </p>
+                    <VenueAddress
+                      isPromoter
+                      name={draft.venue?.name ?? ""}
+                      address={draft.venue?.address}
+                      hint={t("orgs.pf.defaultVenueHint")}
+                      onChoose={canEdit ? () => setPickerOpen(true) : undefined}
+                    />
+                    {draft.venue ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/35">
+                        <span>{t("orgs.pf.defaultVenueHint")}</span>
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            className="text-white/60 underline decoration-white/25 underline-offset-4 hover:text-white"
+                            onClick={() => set("venue", null)}
+                          >
+                            {t("orgs.pf.remove")}
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <VenuePicker
+                      open={pickerOpen}
+                      onClose={() => setPickerOpen(false)}
+                      slug={slug}
+                      onPick={({ id, name, address }) =>
+                        set("venue", { id, name, address })
+                      }
+                    />
+                  </div>
+                ) : null
+              ) : (
+                <label
+                  id="address"
+                  className="flex scroll-mt-32 flex-col gap-2 text-sm text-white/55"
+                >
+                  {t("orgs.pf.address")}
+                  <AddressSearch
+                    key={addressKey}
+                    className={inputClass}
+                    initialValue={draft.address}
+                    disabled={!canEdit}
+                    placeholder={t("orgs.pf.addressPlaceholder")}
+                    onType={(value) => {
+                      setPlace(null);
+                      set("address", value);
+                    }}
+                    onPick={(picked) => {
+                      setPlace(picked);
+                      set("address", picked.address);
+                    }}
+                  />
+                  <span
+                    className={`text-xs ${addressOk ? "text-white/35" : "text-red-400"}`}
+                  >
+                    {t(
+                      addressOk ? "orgs.pf.addressHint" : "orgs.ed.errAddress",
+                    )}
+                  </span>
+                </label>
+              )}
             </div>
           </Card>
 
@@ -348,7 +435,9 @@ export function ProfileEditor() {
               <button
                 type="button"
                 className={primaryButton}
-                disabled={!dirty || !nameOk || saving || !!uploading}
+                disabled={
+                  !dirty || !nameOk || !addressOk || saving || !!uploading
+                }
                 onClick={save}
                 aria-busy={saving}
               >
@@ -389,10 +478,12 @@ export function ProfileEditor() {
                   }}
                 />
               </p>
-              <p className="text-sm text-white/45">
-                @{org.slug}
-                {draft.city.trim() ? ` · ${draft.city.trim()}` : ""}
-              </p>
+              <p className="text-sm text-white/45">@{org.slug}</p>
+              {draft.address.trim() ? (
+                <p className="mt-1 text-sm text-white/45">
+                  {draft.address.trim()}
+                </p>
+              ) : null}
               {draft.bio.trim() ? (
                 <p className="mt-3 text-sm text-white/70">{draft.bio.trim()}</p>
               ) : null}

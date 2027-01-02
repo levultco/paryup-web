@@ -2,6 +2,7 @@
 
 import { SealCheck } from "@/components/profile/VerifiedBadge";
 import { CheckIcon, CopyIcon, LockIcon } from "@/components/icons/solar";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LocaleProvider";
 import { OrgAvatar, OrgName } from "@/components/organizations/OrgAvatar";
@@ -301,7 +302,8 @@ export function SettingsView() {
     ...(can(ORG_PERMISSIONS.fourvenuesLinkManage) ? (["integrations"] as const) : []),
     "roles",
   ];
-  const [selected, setSelected] = useState<SectionId>("identity");
+  const requested = useSearchParams().get("section") as SectionId | null;
+  const [selected, setSelected] = useState<SectionId>(requested ?? "identity");
   const section = sections.includes(selected) ? selected : "identity";
   const setSection = setSelected;
   const [copied, setCopied] = useState(false);

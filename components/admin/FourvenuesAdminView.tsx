@@ -42,6 +42,8 @@ type Detail = {
     contactEmail: string;
     contactPhone: string | null;
     requestNote: string | null;
+    /** Nació con la organización: mientras se revisa no usa el sistema nativo. */
+    fromSignup?: boolean;
     eventsSync?: {
       phase: string;
       at: string | null;
@@ -111,6 +113,7 @@ const OBLIGATION_LABEL: Record<string, string> = {
   activeListEntries: "Altas de lista nativas activas",
   openAccessRequests: "Solicitudes nativas abiertas",
   pendingOrders: "Órdenes pendientes de pago",
+  paidOrders: "Pedidos nativos cobrados (consultables y reembolsables)",
   openPromoterSettlements: "Liquidaciones de promotores abiertas",
   unsettledPromoterCommissions: "Comisiones de promotores sin liquidar",
 };
@@ -846,6 +849,14 @@ export function FourvenuesAdminView() {
                         </div>
 
                         <div className="border-t border-white/[0.08] bg-raised px-6 py-4">
+                          {pendingSelected && link.fromSignup ? (
+                            <p className="mb-3 text-[13px] text-white/50">
+                              La organización nació con esta solicitud y espera
+                              sin funciones nativas. Si la rechazas, pasará a
+                              trabajar con ParyUp y verá el motivo en
+                              Integraciones.
+                            </p>
+                          ) : null}
                           {askReason ? (
                             <form
                               className="flex flex-col gap-3 sm:flex-row"

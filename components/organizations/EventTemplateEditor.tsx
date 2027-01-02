@@ -14,21 +14,14 @@ import {
 } from "@/lib/catalog";
 import { orgFetch } from "@/lib/org-api";
 import { ORG_PERMISSIONS } from "@/lib/organizations";
-import { Select } from "@/components/organizations/select";
-import { Segmented, SwitchRow } from "@/components/organizations/promoters-ui";
+import { SwitchRow } from "@/components/organizations/promoters-ui";
 import { normalizeFlyer } from "@/lib/flyer-crop";
 import { FormSkeleton } from "@/components/organizations/skeletons";
 import { ImageSlot } from "@/components/organizations/image-slot";
 import { Flash } from "@/components/organizations/flash";
+import { VenueAddress } from "@/components/organizations/VenueAddress";
+import { VenuePicker } from "@/components/organizations/VenuePicker";
 import { ArrowLeftIcon } from "@/components/icons/solar";
-
-type Loc = {
-  id: string;
-  name: string;
-  address: string;
-  latitude?: number;
-  longitude?: number;
-};
 
 const input =
   "w-full rounded-xl bg-white/[0.07] px-3.5 py-3 text-[15px] text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50";
@@ -61,7 +54,7 @@ export function EventTemplateEditor({
 }) {
   const router = useRouter();
   const { t } = useI18n();
-  const { slug, can } = useOrg();
+  const { slug, org, can } = useOrg();
   const isEdit = !!templateId;
   const base = `/${slug}/catalog/events`;
   const allowed = isEdit
@@ -74,14 +67,13 @@ export function EventTemplateEditor({
   const [eventName, setEventName] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
-  const [locMode, setLocMode] = useState<"saved" | "custom">("custom");
-  const [locationId, setLocationId] = useState("");
-  const [locationName, setLocationName] = useState("");
-  const [address, setAddress] = useState("");
+  // Solo promotoras: la sala siempre usa su dirección.
+  const isPromoter = org.type === "PROMOTER";
+  const [place, setPlace] = useState<EventTemplate["location"]>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [ticketIds, setTicketIds] = useState<string[]>([]);
-  const [locations, setLocations] = useState<Loc[]>([]);
   const [tickets, setTickets] = useState<TicketTemplate[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{
@@ -95,15 +87,13 @@ export function EventTemplateEditor({
   useEffect(() => {
     let active = true;
     (async () => {
-      const [locs, tks] = await Promise.all([
-        orgFetch<{ locations: Loc[] }>(slug, "locations"),
-        can(ORG_PERMISSIONS.ticketTemplatesManage)
-          ? orgFetch<{ ticketTypes: TicketTemplate[] }>(slug, "ticket-types")
-          : Promise.resolve(null),
-      ]);
+      const tks = can(ORG_PERMISSIONS.ticketTemplatesManage)
+        ? await orgFetch<{ ticketTypes: TicketTemplate[] }>(
+            slug,
+            "ticket-types",
+          )
+        : null;
       if (!active) return;
-      const locList = locs.data?.locations ?? [];
-      setLocations(locList);
       setTickets((tks?.data?.ticketTypes ?? []).filter((x) => x.isActive));
       if (!templateId) return;
       const res = await orgFetch<
@@ -121,15 +111,7 @@ export function EventTemplateEditor({
       setEventName(tpl.eventName ?? "");
       setDescription(tpl.description ?? "");
       setImageUrl(tpl.imageUrl ?? "");
-      const orgLoc = tpl.location?.organizationLocationId;
-      if (orgLoc && locList.some((l) => l.id === orgLoc)) {
-        setLocMode("saved");
-        setLocationId(orgLoc);
-      } else {
-        setLocMode("custom");
-        setLocationName(tpl.location?.locationName ?? "");
-        setAddress(tpl.location?.address ?? "");
-      }
+      setPlace(tpl.location ?? null);
       setStartTime(tpl.startTime ?? "");
       setEndTime(tpl.endTime ?? "");
       setTicketIds(tpl.ticketTypeIds ?? []);
@@ -181,31 +163,15 @@ export function EventTemplateEditor({
 
   const save = async () => {
     if (inFlight.current || !allowed) return;
-    const loc = locations.find((l) => l.id === locationId);
-    const location =
-      locMode === "saved" && loc
-        ? {
-            locationName: loc.name,
-            address: loc.address,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            organizationLocationId: loc.id,
-          }
-        : locationName.trim() || address.trim()
-          ? {
-              locationName: locationName.trim() || address.trim(),
-              address: address.trim() || undefined,
-            }
-          : null;
     const next: Record<string, string> = {};
     if (!templateName.trim()) next.name = t("orgs.cat.et.errName");
     else if (
       !imageUrl &&
       !description.trim() &&
-      !location &&
       !ticketIds.length &&
       !startTime &&
-      !endTime
+      !endTime &&
+      !(isPromoter && place)
     )
       next.name = t("orgs.cat.et.errEmpty");
     setErrors(next);
@@ -224,13 +190,14 @@ export function EventTemplateEditor({
           eventName: eventName.trim() || undefined,
           description: description.trim() || undefined,
           imageUrl: imageUrl || undefined,
-          location,
+          ...(isPromoter && place
+            ? { location: place, applyLocation: true }
+            : {}),
           startTime: startTime || undefined,
           endTime: endTime || undefined,
           ticketTypeIds: ticketIds,
           applyImage: !!imageUrl,
           applyDescription: !!description.trim(),
-          applyLocation: !!location,
           applyTickets: ticketIds.length > 0,
           applyTimes: !!(startTime || endTime),
         },
@@ -323,84 +290,52 @@ export function EventTemplateEditor({
         </div>
       </Card>
 
-      <Card title={t("orgs.ed.where")}>
-        <div className="flex flex-col gap-5">
-          {locations.length > 0 ? (
-            <Segmented
-              label={t("orgs.ed.savedLocation")}
-              value={locMode}
+      {isPromoter ? (
+        <Card title={t("orgs.venue.title")}>
+          <VenueAddress
+            isPromoter
+            name={place?.locationName ?? ""}
+            address={place?.address}
+            hint={t("orgs.venue.templateHint")}
+            onChoose={allowed ? () => setPickerOpen(true) : undefined}
+          />
+          <VenuePicker
+            open={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            slug={slug}
+            onPick={(loc) =>
+              setPlace({
+                locationName: loc.name,
+                address: loc.address,
+                latitude: loc.latitude,
+                longitude: loc.longitude,
+                organizationLocationId: loc.id,
+              })
+            }
+          />
+        </Card>
+      ) : null}
+
+      <Card title={t("orgs.cat.et.times")}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={t("orgs.cat.et.startTime")}>
+            <input
+              type="time"
+              className={input}
+              value={startTime}
               disabled={!allowed}
-              onChange={setLocMode}
-              options={(["saved", "custom"] as const).map((mode) => ({
-                value: mode,
-                label: t(
-                  mode === "saved"
-                    ? "orgs.ed.savedLocation"
-                    : "orgs.ed.customLocation",
-                ),
-              }))}
+              onChange={(e) => setStartTime(e.target.value)}
             />
-          ) : null}
-          {locMode === "saved" && locations.length > 0 ? (
-            <Field label={t("orgs.ed.savedLocation")}>
-              <Select
-                className="w-full"
-                dimEmpty
-                value={locationId}
-                disabled={!allowed}
-                label={t("orgs.ed.chooseLocation")}
-                onChange={setLocationId}
-                options={[
-                  { value: "", label: t("orgs.ed.chooseLocation") },
-                  ...locations.map((l) => ({
-                    value: l.id,
-                    label: `${l.name} · ${l.address}`,
-                  })),
-                ]}
-              />
-            </Field>
-          ) : (
-            <>
-              <Field label={t("orgs.ed.locationName")}>
-                <input
-                  className={input}
-                  value={locationName}
-                  maxLength={200}
-                  disabled={!allowed}
-                  onChange={(e) => setLocationName(e.target.value)}
-                />
-              </Field>
-              <Field label={t("orgs.ed.address")}>
-                <input
-                  className={input}
-                  value={address}
-                  maxLength={300}
-                  disabled={!allowed}
-                  onChange={(e) => setAddress(e.target.value)}
-                />
-              </Field>
-            </>
-          )}
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label={t("orgs.cat.et.startTime")}>
-              <input
-                type="time"
-                className={input}
-                value={startTime}
-                disabled={!allowed}
-                onChange={(e) => setStartTime(e.target.value)}
-              />
-            </Field>
-            <Field label={t("orgs.cat.et.endTime")}>
-              <input
-                type="time"
-                className={input}
-                value={endTime}
-                disabled={!allowed}
-                onChange={(e) => setEndTime(e.target.value)}
-              />
-            </Field>
-          </div>
+          </Field>
+          <Field label={t("orgs.cat.et.endTime")}>
+            <input
+              type="time"
+              className={input}
+              value={endTime}
+              disabled={!allowed}
+              onChange={(e) => setEndTime(e.target.value)}
+            />
+          </Field>
         </div>
       </Card>
 

@@ -3,6 +3,7 @@ import { COMPANY } from "@/lib/legal/company";
 import { sendAccessRequest, type AccessRequest } from "@/lib/mailer";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TYPES = ["CLUB", "PROMOTER"] as const;
 const SYSTEMS = ["none", "fourvenues", "other"] as const;
 
 const text = (v: unknown, max: number) =>
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
     system: SYSTEMS.includes(body.system as AccessRequest["system"])
       ? (body.system as AccessRequest["system"])
       : "none",
+    type: body.type === "PROMOTER" ? "PROMOTER" : "CLUB",
+    wantsFourvenues:
+      body.system === "fourvenues" && body.wantsFourvenues === true,
     phone: text(body.phone, 30),
     message: text(body.message, 1000),
   };
@@ -36,6 +40,8 @@ export async function POST(request: Request) {
   const invalid: string[] = [];
   if (!data.name) invalid.push("name");
   if (!EMAIL_RE.test(data.email)) invalid.push("email");
+  if (!TYPES.includes(body.type as AccessRequest["type"]))
+    invalid.push("type");
   if (!data.venue) invalid.push("venue");
   if (!data.city) invalid.push("city");
   if (!SYSTEMS.includes(body.system as AccessRequest["system"]))
@@ -59,6 +65,8 @@ export async function POST(request: Request) {
         venue: data.venue,
         city: data.city,
         system: data.system.toUpperCase(),
+        organizationType: data.type,
+        wantsFourvenues: data.wantsFourvenues,
         ...(data.phone ? { phone: data.phone } : {}),
         ...(data.message ? { message: data.message } : {}),
       }),

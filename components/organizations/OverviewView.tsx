@@ -15,11 +15,17 @@ import {
   UsersGroupIcon,
 } from "@/components/icons/solar";
 import { useI18n } from "@/components/i18n/LocaleProvider";
-import { FourvenuesHomeView } from "@/components/organizations/FourvenuesHomeView";
+import {
+  channelEventDetail,
+  FourvenuesOperations,
+  FourvenuesStatus,
+} from "@/components/organizations/FourvenuesOverview";
+import { FourvenuesNotice } from "@/components/organizations/FourvenuesNotice";
 import { useOrg } from "@/components/organizations/OrgShell";
 import { Flash } from "@/components/organizations/flash";
 import { Group } from "@/components/organizations/promoters-ui";
 import { PageHeader, RolePill } from "@/components/organizations/ui";
+import type { FourvenuesHome } from "@/lib/fourvenues-home";
 import { orgFetch } from "@/lib/org-api";
 import { DISCOVERY_TZ } from "@/lib/discovery";
 import { intlLocale } from "@/lib/i18n";
@@ -32,7 +38,8 @@ import {
   ListSkeleton,
 } from "@/components/organizations/skeletons";
 
-const card = "rounded-[28px] bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]";
+const card =
+  "rounded-[28px] bg-raised shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]";
 
 function Stat({
   label,
@@ -163,18 +170,31 @@ function NavRow({
   );
 }
 
-/** Inicio: en FOURVENUES es el resumen del canal; en NATIVE, el resumen de siempre. */
+/** Resumen de la organización. Con Fourvenues añade la conexión y lo hecho desde ParyUp. */
 export function OverviewView() {
-  const { capabilities } = useOrg();
-  return capabilities.channelHome ? <FourvenuesHomeView /> : <NativeOverviewView />;
-}
-
-function NativeOverviewView() {
   const justCreated = useSearchParams().get("created") === "1";
   const { t, locale } = useI18n();
-  const { slug, org, role, can } = useOrg();
+  const { slug, org, role, can, capabilities, fourvenuesLinkStatus } = useOrg();
+  const pending = capabilities.channelPending;
+  const channel = capabilities.channelHome;
   const [data, setData] = useState<OrganizationOverview | null>(null);
   const [failed, setFailed] = useState(false);
+  // undefined: cargando · null: su rol no puede verlo o no se pudo cargar.
+  const [home, setHome] = useState<FourvenuesHome | null>();
+  const [homeFailed, setHomeFailed] = useState(false);
+
+  useEffect(() => {
+    if (!channel) return;
+    let active = true;
+    orgFetch<FourvenuesHome>(slug, "fourvenues/home").then((res) => {
+      if (!active) return;
+      setHome((res.ok && res.data) || null);
+      setHomeFailed(!res.ok && res.status !== 403);
+    });
+    return () => {
+      active = false;
+    };
+  }, [slug, channel]);
 
   useEffect(() => {
     let active = true;
@@ -189,6 +209,7 @@ function NativeOverviewView() {
   }, [slug]);
 
   const base = `/${slug}`;
+  const loading = !data || (channel && home === undefined);
   const canEdit = can(ORG_PERMISSIONS.profileEdit);
   const number = new Intl.NumberFormat(intlLocale(locale));
   const day = new Intl.DateTimeFormat(intlLocale(locale), {
@@ -207,7 +228,10 @@ function NativeOverviewView() {
     { key: "logo", done: !!org.logo },
     { key: "banner", done: !!org.banner },
     { key: "bio", done: !!org.bio?.trim() },
-    { key: "city", done: !!org.city?.trim() },
+    // Una promotora no tiene una dirección propia que enseñar.
+    ...(org.type === "PROMOTER"
+      ? []
+      : [{ key: "address", done: !!org.address?.trim() } as const]),
     { key: "links", done: hasLinks },
   ] as const;
   const missing = fields.filter((f) => !f.done);
@@ -221,6 +245,19 @@ function NativeOverviewView() {
     [justCreated, t],
   );
   const doneCount = fields.length - missing.length;
+  // Con el catálogo de Fourvenues interesa lo que viene, no la fecha más lejana.
+  const events = home
+    ? home.catalog.nextEvents.map((e) => ({
+        ...e,
+        upcoming: true,
+        detail: channelEventDetail(e, locale),
+      }))
+    : (data?.recentEvents ?? []).map((e) => ({
+        ...e,
+        detail: [day.format(new Date(e.date)), e.location]
+          .filter(Boolean)
+          .join(" · "),
+      }));
 
   return (
     <div className="flex flex-col gap-7">
@@ -229,7 +266,7 @@ function NativeOverviewView() {
       <PageHeader
         title={t("orgs.panel.overviewTitle")}
         subtitle={[
-          org.city,
+          org.address,
           t("orgs.panel.since", {
             date: new Intl.DateTimeFormat(intlLocale(locale), {
               day: "numeric",
@@ -246,6 +283,17 @@ function NativeOverviewView() {
           </RolePill>
         }
       />
+
+      {pending ? (
+        <FourvenuesNotice kind="pending" />
+      ) : canCreate &&
+        fourvenuesLinkStatus === "REJECTED" &&
+        data &&
+        data.upcomingEvents + data.pastEvents === 0 &&
+        data.recentEvents.length === 0 ? (
+        // Solo hasta que crea su primer evento: después ya no aporta nada.
+        <FourvenuesNotice kind="rejected" />
+      ) : null}
 
       {failed ? (
         <p className={`p-6 text-center text-white/55 ${card}`}>
@@ -290,85 +338,109 @@ function NativeOverviewView() {
       )}
 
       <div className="grid grid-cols-1 gap-7 xl:grid-cols-[1fr_22rem]">
-        <section className="flex flex-col gap-2">
-          <h2 className="px-4 text-[13px] font-medium uppercase tracking-[0.04em] text-white/40">
-            {t("orgs.ov.recent")}
-          </h2>
-          {!data ? (
-            <ListSkeleton rows={3} avatar={false} />
-          ) : data.recentEvents.length > 0 ? (
-            <ul
-              className={`divide-y divide-white/[0.07] overflow-hidden ${card}`}
-            >
-              {data.recentEvents.map((e) => (
-                <li key={e.id}>
-                  <Link
-                    href={`${base}/events/${e.id}`}
-                    className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-white/[0.05] active:bg-white/[0.08]"
-                  >
-                    <span
-                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white/10 ${e.upcoming ? "" : "opacity-60 saturate-50"}`}
+        <div className="flex min-w-0 flex-col gap-7">
+          <section className="flex flex-col gap-2">
+            <h2 className="px-4 text-[13px] font-medium uppercase tracking-[0.04em] text-white/40">
+              {t(home ? "orgs.panel.upcoming" : "orgs.ov.recent")}
+            </h2>
+            {loading ? (
+              <ListSkeleton rows={3} avatar={false} />
+            ) : events.length > 0 ? (
+              <ul
+                className={`divide-y divide-white/[0.07] overflow-hidden ${card}`}
+              >
+                {events.map((e) => (
+                  <li key={e.id}>
+                    <Link
+                      href={`${base}/events/${e.id}`}
+                      className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-white/[0.05] active:bg-white/[0.08]"
                     >
-                      {e.coverImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={e.coverImage}
-                          alt=""
-                          className="h-full w-full object-cover"
+                      <span
+                        className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white/10 ${e.upcoming ? "" : "opacity-60 saturate-50"}`}
+                      >
+                        {e.coverImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={e.coverImage}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : null}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
+                          {e.name}
+                        </span>
+                        <span className="line-clamp-2 text-[13px] text-white/50 sm:line-clamp-1">
+                          {e.detail}
+                        </span>
+                      </span>
+                      {/* En móvil el título ya dice que son próximos: deja sitio a la hora y el precio. */}
+                      <span className={home ? "hidden sm:block" : "contents"}>
+                        <EventBadge
+                          upcoming={e.upcoming}
+                          label={
+                            e.upcoming
+                              ? t("orgs.panel.badgeUpcoming")
+                              : t("orgs.panel.badgePast")
+                          }
                         />
-                      ) : null}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
-                        {e.name}
                       </span>
-                      <span className="truncate text-[13px] text-white/50">
-                        {day.format(new Date(e.date))}
-                        {e.location ? ` · ${e.location}` : ""}
-                      </span>
-                    </span>
-                    <EventBadge
-                      upcoming={e.upcoming}
-                      label={
-                        e.upcoming
-                          ? t("orgs.panel.badgeUpcoming")
-                          : t("orgs.panel.badgePast")
-                      }
-                    />
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="hidden h-4 w-4 shrink-0 text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
-                    />
+                      <ChevronRightIcon
+                        aria-hidden
+                        className="hidden h-4 w-4 shrink-0 text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div
+                className={`flex flex-col items-center px-6 py-14 text-center ${card}`}
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.08] text-white/70">
+                  <CalendarAddIcon aria-hidden className="h-6 w-6" />
+                </span>
+                <p className="font-display mt-4 text-xl font-semibold text-white">
+                  {t("orgs.panel.emptyEventsTitle")}
+                </p>
+                <p className="mt-2 max-w-sm text-sm text-white/50">
+                  {t(
+                    pending
+                      ? "orgs.fv.notice.noEvents"
+                      : !channel
+                        ? "orgs.panel.emptyEventsText"
+                        : !home || home.link?.status === "ACTIVE"
+                          ? "orgs.fvHome.noEvents"
+                          : "orgs.fvHome.noEventsInactive",
+                  )}
+                </p>
+                {canCreate ? (
+                  <Link
+                    href={`${base}/events/new`}
+                    className="mt-6 inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-medium text-black transition-[opacity,transform] duration-100 hover:opacity-90 active:scale-[0.97]"
+                  >
+                    {t("orgs.ev.create")}
                   </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div
-              className={`flex flex-col items-center px-6 py-14 text-center ${card}`}
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.08] text-white/70">
-                <CalendarAddIcon aria-hidden className="h-6 w-6" />
-              </span>
-              <p className="font-display mt-4 text-xl font-semibold text-white">
-                {t("orgs.panel.emptyEventsTitle")}
-              </p>
-              <p className="mt-2 max-w-sm text-sm text-white/50">
-                {t("orgs.panel.emptyEventsText")}
-              </p>
-              {canCreate ? (
-                <Link
-                  href={`${base}/events/new`}
-                  className="mt-6 inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-medium text-black transition-[opacity,transform] duration-100 hover:opacity-90 active:scale-[0.97]"
-                >
-                  {t("orgs.ev.create")}
-                </Link>
-              ) : null}
-            </div>
-          )}
-        </section>
+                ) : null}
+              </div>
+            )}
+          </section>
+          {home ? <FourvenuesOperations home={home} /> : null}
+        </div>
 
         <div className="flex flex-col gap-7">
+          {home ? (
+            <FourvenuesStatus
+              home={home}
+              slug={slug}
+              canManage={can(ORG_PERMISSIONS.fourvenuesLinkManage)}
+            />
+          ) : homeFailed ? (
+            <p className={`p-5 text-sm text-white/55 ${card}`}>
+              {t("orgs.fvHome.loadError")}
+            </p>
+          ) : null}
           <section className={`p-5 ${card}`}>
             <div className="flex items-center gap-4">
               <Ring done={doneCount} total={fields.length} />

@@ -107,7 +107,9 @@ export function EventDetail({
                 </dd>
               ) : null}
             </div>
-            {event.location ? (
+            {event.location ||
+            event.address ||
+            event.source === "FOURVENUES" ? (
               <div>
                 <dt className="text-xs uppercase tracking-[0.2em] text-white/40">
                   {t("detail.where")}
@@ -115,8 +117,8 @@ export function EventDetail({
                 <dd className="mt-1 flex items-start gap-2 text-lg">
                   <MapPointIcon className="mt-1 h-5 w-5 shrink-0 text-white/50" />
                   <span>
-                    {event.location}
-                    {event.address ? (
+                    {event.location || event.address || t("orgs.venue.pending")}
+                    {event.location && event.address ? (
                       <span className="block text-base text-white/60">
                         {event.address}
                       </span>
